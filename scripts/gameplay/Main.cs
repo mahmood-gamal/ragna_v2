@@ -48,8 +48,8 @@ public partial class Main : Node3D
             return;
         }
 
-        var library = TileLibrary.Build(map.Tiles);
-        TerrainBuilder.Populate(terrain, water, library, MapLayout.Build(map));
+        using (var library = TileLibrary.Build(map.Tiles))
+            TerrainBuilder.Populate(terrain, water, library, MapLayout.Build(map));
 
         // Spawn a little above the surface; the body settles onto the ground on its first physics frames.
         player.GlobalPosition = MapLayout.CellCenter(map, map.Spawn).ToGodot() + Vector3.Up * 0.3f;
@@ -72,6 +72,15 @@ public partial class Main : Node3D
     {
         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
         _navRegion.BakeNavigationMesh(onThread: true);
+    }
+
+    public override void _ExitTree()
+    {
+        // C# wrappers around engine resources release their references when collected. At shutdown the
+        // physics server can stop before that happens and reports the tile collision shapes as leaked,
+        // so collect once here while the servers are still alive.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
     }
 
     private void OnNavBaked()

@@ -7,7 +7,7 @@ namespace Game.Gameplay.World;
 /// Builds a MeshLibrary in code from the tile set: one item per (tile, shape) pair.
 /// Doing this at runtime means tiles stay data-driven and no editor step is needed to make the library.
 /// </summary>
-public sealed class TileLibrary
+public sealed class TileLibrary : IDisposable
 {
     private readonly Dictionary<(char Tile, CellShape Shape), int> _itemIds;
 
@@ -24,6 +24,12 @@ public sealed class TileLibrary
             ? id
             : throw new KeyNotFoundException($"No mesh library item for tile '{tile}' shape {shape}.");
 
+    /// <summary>
+    /// Releases the C# wrapper once GridMaps hold the library, so Godot frees it with them at exit
+    /// rather than waiting on the garbage collector (which shows up as leaked shape RIDs).
+    /// </summary>
+    public void Dispose() => Library.Dispose();
+
     public static TileLibrary Build(TileCatalog tiles)
     {
         var library = new MeshLibrary();
@@ -36,8 +42,14 @@ public sealed class TileLibrary
             library.CreateItem(id);
             library.SetItemName(id, $"{tile.Name}_{shape}");
             library.SetItemMesh(id, mesh);
-            library.SetItemShapes(id, [collision, Transform3D.Identity]);
+            using (var shapes = new Godot.Collections.Array { collision, Transform3D.Identity })
+                library.SetItemShapes(id, shapes);
             ids[(tile.Code, shape)] = id;
+
+            // The library now holds its own references. Releasing the C# wrappers right away lets Godot free
+            // these resources with the library, instead of reporting them as leaked if the GC hasn't run by exit.
+            mesh.Dispose();
+            collision.Dispose();
         }
 
         foreach (var tile in tiles.All.OrderBy(t => t.Code))

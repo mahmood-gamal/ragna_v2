@@ -15,14 +15,11 @@ public partial class NavMover : Node
 
     [Export] public float MoveSpeed { get; set; } = 4.5f;
 
-    /// <summary>Optional visual turned to face the direction of travel (the placeholder body; M2 uses facing for sprites).</summary>
-    [Export] public Node3D? FacingVisual { get; set; }
-
     private readonly PathFollower _follower = new();
     private CharacterBody3D _body = null!;
 
-    /// <summary>Last horizontal direction of travel (unit length). Points north (-Z) before the first move.</summary>
-    public Vector3 Facing { get; private set; } = Vector3.Forward;
+    /// <summary>Last horizontal direction of travel (unit length). Faces south (+Z, toward the default camera) before the first move.</summary>
+    public Vector3 Facing { get; private set; } = Vector3.Back;
 
     public bool IsMoving => _follower.HasPath;
 
@@ -43,6 +40,14 @@ public partial class NavMover : Node
     }
 
     public void Stop() => _follower.Clear();
+
+    /// <summary>Turns without moving. Ignored for zero-length directions.</summary>
+    public void FaceDirection(Vector3 direction)
+    {
+        direction.Y = 0f;
+        if (direction.LengthSquared() > 0.0001f)
+            Facing = direction.Normalized();
+    }
 
     public override void _PhysicsProcess(double delta)
     {
@@ -73,8 +78,5 @@ public partial class NavMover : Node
 
         if (wasMoving && !_follower.HasPath)
             EmitSignal(SignalName.Arrived);
-
-        if (FacingVisual is not null)
-            FacingVisual.Rotation = new Vector3(0f, Mathf.Atan2(-Facing.X, -Facing.Z), 0f);
     }
 }

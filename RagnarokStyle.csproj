@@ -9,8 +9,9 @@
   <ItemGroup>
     <Compile Remove="scripts/core/**" />
     <Compile Remove="tests/**" />
-    <None Remove="scripts/core/**;tests/**" />
-    <EmbeddedResource Remove="scripts/core/**;tests/**" />
+    <Compile Remove="tools/**" />
+    <None Remove="scripts/core/**;tests/**;tools/**" />
+    <EmbeddedResource Remove="scripts/core/**;tests/**;tools/**" />
   </ItemGroup>
 
   <ItemGroup>

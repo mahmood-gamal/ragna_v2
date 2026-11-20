@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://scripts/gameplay/Movement/NavMover.cs" id="1_mover"]
 [ext_resource type="Script" path="res://scripts/gameplay/Player/PlayerInput.cs" id="2_input"]
 [ext_resource type="Script" path="res://scripts/gameplay/Fx/BlobShadow.cs" id="3_shadow"]
+[ext_resource type="Script" path="res://scripts/gameplay/Sprites/DirectionalSprite.cs" id="4_sprite"]
+[ext_resource type="Script" path="res://scripts/gameplay/Sprites/ActorAnimation.cs" id="5_anim"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_body"]
 radius = 0.25
@@ -10,19 +12,6 @@ height = 1.15
 
 [sub_resource type="SeparationRayShape3D" id="Shape_foot"]
 length = 0.55
-
-[sub_resource type="CapsuleMesh" id="Mesh_body"]
-radius = 0.25
-height = 1.4
-
-[sub_resource type="StandardMaterial3D" id="Mat_body"]
-albedo_color = Color(0.85, 0.3, 0.25, 1)
-
-[sub_resource type="BoxMesh" id="Mesh_nose"]
-size = Vector3(0.12, 0.12, 0.2)
-
-[sub_resource type="StandardMaterial3D" id="Mat_nose"]
-albedo_color = Color(0.95, 0.9, 0.7, 1)
 
 [node name="Player" type="CharacterBody3D"]
 collision_layer = 4
@@ -38,28 +27,20 @@ position = Vector3(0, 0.55, 0)
 rotation = Vector3(1.5707964, 0, 0)
 shape = SubResource("Shape_foot")
 
-[node name="Body" type="Node3D" parent="."]
-
-[node name="Capsule" type="MeshInstance3D" parent="Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
-layers = 2
-cast_shadow = 0
-mesh = SubResource("Mesh_body")
-surface_material_override/0 = SubResource("Mat_body")
-
-[node name="Nose" type="MeshInstance3D" parent="Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.28)
-layers = 2
-cast_shadow = 0
-mesh = SubResource("Mesh_nose")
-surface_material_override/0 = SubResource("Mat_nose")
-
-[node name="NavMover" type="Node" parent="." node_paths=PackedStringArray("FacingVisual")]
+[node name="NavMover" type="Node" parent="."]
 script = ExtResource("1_mover")
-FacingVisual = NodePath("../Body")
 
 [node name="PlayerInput" type="Node" parent="."]
 script = ExtResource("2_input")
 
 [node name="BlobShadow" type="Decal" parent="."]
 script = ExtResource("3_shadow")
+
+[node name="Sprite" type="Sprite3D" parent="."]
+script = ExtResource("4_sprite")
+SheetPath = "res://data/sprites/player.json"
+
+[node name="Animation" type="Node" parent="." node_paths=PackedStringArray("Mover", "Sprite")]
+script = ExtResource("5_anim")
+Mover = NodePath("../NavMover")
+Sprite = NodePath("../Sprite")
