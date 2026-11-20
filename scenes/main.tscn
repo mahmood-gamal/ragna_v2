@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="Script" path="res://scripts/gameplay/Camera/CameraRig.cs" id="3_camera"]
 [ext_resource type="Script" path="res://scripts/gameplay/Fx/ClickMarker.cs" id="4_marker"]
+[ext_resource type="Script" path="res://scripts/gameplay/Actors/MonsterSpawner.cs" id="5_spawner"]
+[ext_resource type="PackedScene" path="res://scenes/monster.tscn" id="6_monster"]
 
 [sub_resource type="Environment" id="Env_world"]
 background_mode = 1
@@ -43,3 +45,7 @@ script = ExtResource("3_camera")
 
 [node name="ClickMarker" type="Node3D" parent="."]
 script = ExtResource("4_marker")
+
+[node name="Monsters" type="Node3D" parent="."]
+script = ExtResource("5_spawner")
+MonsterScene = ExtResource("6_monster")

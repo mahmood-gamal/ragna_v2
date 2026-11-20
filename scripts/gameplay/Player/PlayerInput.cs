@@ -1,5 +1,5 @@
 using Game.Core.Movement;
-using Game.Gameplay.Movement;
+using Game.Gameplay.Actors;
 using Game.Gameplay.Physics;
 using Game.Gameplay.Util;
 using Godot;
@@ -7,8 +7,10 @@ using Godot;
 namespace Game.Gameplay.Player;
 
 /// <summary>
-/// Click-to-move. A press starts in <see cref="_UnhandledInput"/> so UI controls can consume clicks first;
-/// while held, the cursor is re-sampled each physics frame and <see cref="HoldToMoveTracker"/> throttles repaths.
+/// Mouse controls. A press starts in <see cref="_UnhandledInput"/> (so UI can consume clicks first) and is
+/// resolved in the next physics frame, where raycasts are safe:
+/// clicking a monster engages it (auto-attack); clicking ground moves, and holding keeps steering toward
+/// the cursor with repaths throttled by <see cref="HoldToMoveTracker"/>.
 /// </summary>
 public partial class PlayerInput : Node
 {
@@ -17,14 +19,15 @@ public partial class PlayerInput : Node
 
     [Signal] public delegate void DestinationIssuedEventHandler(Vector3 destination);
 
-    private NavMover _mover = null!;
+    private PlayerCharacter _player = null!;
     private HoldToMoveTracker _tracker = new(new MovementSettings());
+    private bool _pressPending;
     private bool _held;
 
-    /// <summary>Input is ignored until the navmesh is ready.</summary>
+    /// <summary>Input is ignored until the world is ready.</summary>
     public bool InputEnabled { get; set; }
 
-    public override void _Ready() => _mover = GetParent().GetNode<NavMover>("NavMover");
+    public override void _Ready() => _player = GetParent<PlayerCharacter>();
 
     public void Configure(MovementSettings settings) => _tracker = new HoldToMoveTracker(settings);
 
@@ -32,7 +35,7 @@ public partial class PlayerInput : Node
     {
         if (InputEnabled && @event.IsActionPressed(MoveAction))
         {
-            _held = true;
+            _pressPending = true;
             GetViewport().SetInputAsHandled();
         }
     }
@@ -43,20 +46,47 @@ public partial class PlayerInput : Node
         if (!Input.IsActionPressed(MoveAction))
             _held = false;
 
-        bool down = InputEnabled && _held;
-        Vector3? cursor = down ? CursorOnNavMesh() : null;
+        bool canAct = InputEnabled && !_player.IsDead;
+        if (_pressPending)
+        {
+            _pressPending = false;
+            if (canAct)
+                ResolvePress();
+        }
 
-        var destination = _tracker.Update(down, cursor?.ToNumerics(), (float)delta);
-        if (destination is { } d)
+        bool down = canAct && _held;
+        Vector3? cursor = down ? PickGround() : null;
+        if (_tracker.Update(down, cursor?.ToNumerics(), (float)delta) is { } d)
         {
             var target = d.ToGodot();
-            _mover.MoveTo(target);
-            EmitSignal(SignalName.DestinationIssued, target);
+            _player.Disengage();
+            if (_player.Mover.MoveTo(target))
+                EmitSignal(SignalName.DestinationIssued, target);
         }
     }
 
-    /// <summary>Raycasts the mouse onto terrain or water, then snaps to the nearest navmesh point (e.g. the shore).</summary>
-    private Vector3? CursorOnNavMesh()
+    private void ResolvePress()
+    {
+        if (Raycast(PhysicsLayers.Monsters) is { Collider: Monster monster } && !monster.IsDead)
+        {
+            _player.Engage(monster);
+            _held = false;
+            return;
+        }
+        _held = true; // the hold tracker issues the first move this same frame
+    }
+
+    /// <summary>Mouse ray onto terrain or water, snapped to the nearest navmesh point (e.g. the shore).</summary>
+    private Vector3? PickGround()
+    {
+        if (Raycast(PhysicsLayers.Terrain | PhysicsLayers.Water) is not { } hit)
+            return null;
+        return NavigationServer3D.MapGetClosestPoint(_player.GetWorld3D().NavigationMap, hit.Position);
+    }
+
+    private readonly record struct Hit(Vector3 Position, GodotObject? Collider);
+
+    private Hit? Raycast(uint mask)
     {
         var camera = GetViewport().GetCamera3D();
         if (camera is null)
@@ -65,14 +95,10 @@ public partial class PlayerInput : Node
         var mouse = GetViewport().GetMousePosition();
         var from = camera.ProjectRayOrigin(mouse);
         var to = from + camera.ProjectRayNormal(mouse) * RayLength;
-        var query = PhysicsRayQueryParameters3D.Create(from, to, PhysicsLayers.Terrain | PhysicsLayers.Water);
-
-        var world = camera.GetWorld3D();
-        var hit = world.DirectSpaceState.IntersectRay(query);
-        if (hit.Count == 0)
+        var query = PhysicsRayQueryParameters3D.Create(from, to, mask);
+        var result = camera.GetWorld3D().DirectSpaceState.IntersectRay(query);
+        if (result.Count == 0)
             return null;
-
-        var point = hit["position"].AsVector3();
-        return NavigationServer3D.MapGetClosestPoint(world.NavigationMap, point);
+        return new Hit(result["position"].AsVector3(), result["collider"].AsGodotObject());
     }
 }

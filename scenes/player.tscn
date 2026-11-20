@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://scripts/gameplay/Fx/BlobShadow.cs" id="3_shadow"]
 [ext_resource type="Script" path="res://scripts/gameplay/Sprites/DirectionalSprite.cs" id="4_sprite"]
 [ext_resource type="Script" path="res://scripts/gameplay/Sprites/ActorAnimation.cs" id="5_anim"]
+[ext_resource type="Script" path="res://scripts/gameplay/Actors/PlayerCharacter.cs" id="6_player"]
+[ext_resource type="Script" path="res://scripts/gameplay/Fx/HpBar3D.cs" id="7_hpbar"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_body"]
 radius = 0.25
@@ -17,6 +19,7 @@ length = 0.55
 collision_layer = 4
 collision_mask = 3
 floor_snap_length = 0.5
+script = ExtResource("6_player")
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
@@ -44,3 +47,6 @@ SheetPath = "res://data/sprites/player.json"
 script = ExtResource("5_anim")
 Mover = NodePath("../NavMover")
 Sprite = NodePath("../Sprite")
+
+[node name="HpBar" type="Node3D" parent="."]
+script = ExtResource("7_hpbar")

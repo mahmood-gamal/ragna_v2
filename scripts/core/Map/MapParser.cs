@@ -42,13 +42,24 @@ public static partial class MapParser
 
         var cells = parsedRows.SelectMany(r => r).ToArray();
         var spawn = new GridPoint(file.Spawn?.X ?? width / 2, file.Spawn?.Z ?? parsedRows.Count / 2);
-        var map = new MapDefinition(file.Name ?? "Unnamed", width, parsedRows.Count, cells, spawn, tiles);
+        var monsterSpawns = file.Monsters ?? [];
+        var map = new MapDefinition(file.Name ?? "Unnamed", width, parsedRows.Count, cells, spawn, tiles, monsterSpawns);
 
         if (!map.InBounds(spawn.X, spawn.Z))
             throw new MapFormatException($"Spawn ({spawn.X}, {spawn.Z}) is outside the map.");
         var spawnCell = map.At(spawn.X, spawn.Z);
         if (tiles[spawnCell.TileCode].Kind != TileKind.Ground)
             throw new MapFormatException($"Spawn ({spawn.X}, {spawn.Z}) is not on ground.");
+
+        foreach (var ms in monsterSpawns)
+        {
+            if (string.IsNullOrWhiteSpace(ms.Monster))
+                throw new MapFormatException("A monster spawn has no monster id.");
+            if (!map.InBounds(ms.X, ms.Z))
+                throw new MapFormatException($"Monster spawn '{ms.Monster}' at ({ms.X}, {ms.Z}) is outside the map.");
+            if (ms.Count < 1 || ms.Radius < 0)
+                throw new MapFormatException($"Monster spawn '{ms.Monster}' needs count >= 1 and radius >= 0.");
+        }
 
         return map;
     }
@@ -90,7 +101,7 @@ public static partial class MapParser
         return new MapCell(code, height, slope);
     }
 
-    private sealed record MapFile(string? Name, SpawnEntry? Spawn, List<string>? Rows);
+    private sealed record MapFile(string? Name, SpawnEntry? Spawn, List<string>? Rows, List<SpawnDefinition>? Monsters);
 
     private sealed record SpawnEntry(int X, int Z);
 }

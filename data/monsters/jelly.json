@@ -1,0 +1,20 @@
+{
+  // Passive: wanders and only fights back when hit.
+  "id": "jelly",
+  "name": "Jelly",
+  "sprite": "res://data/sprites/jelly.json",
+  "level": 1,
+  "baseStats": { "str": 1, "agi": 2, "vit": 1, "int": 0, "dex": 6, "luk": 20 },
+  "maxHp": 40,
+  "atk": [2, 5],
+  "def": 0,
+  "baseAttackDelay": 1.8,
+  "moveSpeed": 2.0,
+  "attackRange": 1.2,
+  "behavior": { "aggressive": false, "leashRadius": 10, "wanderRadius": 4, "idleMin": 2, "idleMax": 5 },
+  "expReward": 6,
+  "respawnSeconds": 8,
+  "collisionRadius": 0.4,
+  "collisionHeight": 0.8,
+  "drops": [ { "item": "jelly_goo", "chance": 0.7 }, { "item": "red_potion", "chance": 0.15 } ]
+}

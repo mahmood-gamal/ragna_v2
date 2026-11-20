@@ -1,6 +1,12 @@
 {
   "name": "Meadow Field",
   "spawn": { "x": 24, "z": 30 },
+  "monsters": [
+    { "monster": "jelly", "x": 8, "z": 14, "radius": 4, "count": 4 },
+    { "monster": "jelly", "x": 20, "z": 22, "radius": 3, "count": 3 },
+    { "monster": "shroomling", "x": 30, "z": 10, "radius": 3, "count": 2 },
+    { "monster": "shroomling", "x": 33, "z": 31, "radius": 3, "count": 2 }
+  ],
   "rows": [
     "r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3  r3",
     "r3  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  g1  r3",

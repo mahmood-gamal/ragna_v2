@@ -1,0 +1,10 @@
+{
+  // Starting character. Stats grow through level-up stat points.
+  "name": "Hero",
+  "sprite": "res://data/sprites/player.json",
+  "level": 1,
+  "baseStats": { "str": 8, "agi": 6, "vit": 7, "int": 1, "dex": 8, "luk": 3 },
+  "statPoints": 0,
+  "baseAttackDelay": 1.0,
+  "attackRange": 1.6
+}

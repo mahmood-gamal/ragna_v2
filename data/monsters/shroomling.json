@@ -1,0 +1,20 @@
+{
+  // Aggressive: attacks the player on sight within aggroRadius.
+  "id": "shroomling",
+  "name": "Shroomling",
+  "sprite": "res://data/sprites/shroomling.json",
+  "level": 3,
+  "baseStats": { "str": 6, "agi": 4, "vit": 4, "int": 1, "dex": 8, "luk": 5 },
+  "maxHp": 60,
+  "atk": [5, 8],
+  "def": 1,
+  "baseAttackDelay": 1.6,
+  "moveSpeed": 3.0,
+  "attackRange": 1.3,
+  "behavior": { "aggressive": true, "aggroRadius": 5, "leashRadius": 11, "wanderRadius": 3, "idleMin": 2, "idleMax": 4 },
+  "expReward": 15,
+  "respawnSeconds": 12,
+  "collisionRadius": 0.4,
+  "collisionHeight": 1.0,
+  "drops": [ { "item": "mushroom_cap", "chance": 0.6 }, { "item": "red_potion", "chance": 0.25 } ]
+}

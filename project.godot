@@ -59,7 +59,8 @@ cam_zoom_out={
 
 3d_physics/layer_1="terrain"
 3d_physics/layer_2="water"
-3d_physics/layer_3="actors"
+3d_physics/layer_3="player"
+3d_physics/layer_4="monsters"
 3d_render/layer_1="world"
 3d_render/layer_2="actors"
 
