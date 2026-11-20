@@ -1,14 +1,15 @@
 using System.Text.Json;
 using Game.Core.Camera;
+using Game.Core.Dialogue;
 using Game.Core.Movement;
 using Game.Core.Stats;
 
 namespace Game.Core.Config;
 
 /// <summary>Global tuning loaded from data/config/game_settings.json. Missing sections fall back to defaults.</summary>
-public sealed record GameSettings(CameraSettings Camera, MovementSettings Movement, ExpCurve Progression)
+public sealed record GameSettings(CameraSettings Camera, MovementSettings Movement, ExpCurve Progression, DialogueSettings Dialogue)
 {
-    public static GameSettings Default { get; } = new(new CameraSettings(), new MovementSettings(), new ExpCurve());
+    public static GameSettings Default { get; } = new(new CameraSettings(), new MovementSettings(), new ExpCurve(), new DialogueSettings());
 
     public static GameSettings Parse(string json)
     {
@@ -23,7 +24,8 @@ public sealed record GameSettings(CameraSettings Camera, MovementSettings Moveme
         }
 
         var settings = new GameSettings(
-            file?.Camera ?? new CameraSettings(), file?.Movement ?? new MovementSettings(), file?.Progression ?? new ExpCurve());
+            file?.Camera ?? new CameraSettings(), file?.Movement ?? new MovementSettings(), file?.Progression ?? new ExpCurve(),
+            file?.Dialogue ?? new DialogueSettings());
         Validate(settings);
         return settings;
     }
@@ -40,5 +42,5 @@ public sealed record GameSettings(CameraSettings Camera, MovementSettings Moveme
             throw new FormatException("progression needs base > 0, growth >= 1 and maxLevel >= 2.");
     }
 
-    private sealed record SettingsFile(CameraSettings? Camera, MovementSettings? Movement, ExpCurve? Progression);
+    private sealed record SettingsFile(CameraSettings? Camera, MovementSettings? Movement, ExpCurve? Progression, DialogueSettings? Dialogue);
 }

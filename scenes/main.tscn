@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/gameplay/Items/GroundItems.cs" id="7_items"]
 [ext_resource type="Script" path="res://scripts/ui/Hud.cs" id="8_hud"]
 [ext_resource type="Script" path="res://scripts/gameplay/Services/SaveController.cs" id="9_save"]
+[ext_resource type="Script" path="res://scripts/dialogue/DialogueScene.cs" id="10_dialogue"]
 
 [sub_resource type="Environment" id="Env_world"]
 background_mode = 1
@@ -61,3 +62,6 @@ script = ExtResource("8_hud")
 
 [node name="SaveController" type="Node" parent="."]
 script = ExtResource("9_save")
+
+[node name="Dialogue" type="CanvasLayer" parent="."]
+script = ExtResource("10_dialogue")

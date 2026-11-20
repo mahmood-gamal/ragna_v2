@@ -10,7 +10,8 @@ namespace Game.Gameplay.Player;
 /// <summary>
 /// Mouse controls. A press starts in <see cref="_UnhandledInput"/> (so UI can consume clicks first) and is
 /// resolved in the next physics frame, where raycasts are safe:
-/// clicking a monster engages it (auto-attack), clicking an item picks it up, clicking ground moves, and
+/// clicking a monster engages it (auto-attack), clicking an item picks it up, clicking an NPC talks to it,
+/// clicking ground moves, and
 /// holding keeps steering toward the cursor with repaths throttled by <see cref="HoldToMoveTracker"/>.
 /// Whatever is under the cursor gets highlighted.
 /// </summary>
@@ -85,6 +86,10 @@ public partial class PlayerInput : Node
                 _player.PickUp(item);
                 _held = false;
                 return;
+            case Npc npc:
+                _player.TalkTo(npc);
+                _held = false;
+                return;
             default:
                 _held = true; // the hold tracker issues the first move this same frame
                 return;
@@ -101,9 +106,9 @@ public partial class PlayerInput : Node
         _hovered?.SetHovered(true);
     }
 
-    /// <summary>The monster or ground item under the cursor, if any.</summary>
+    /// <summary>The monster, NPC or ground item under the cursor, if any.</summary>
     private GodotObject? PickInteractable() =>
-        Raycast(PhysicsLayers.Monsters | PhysicsLayers.Items, areas: true)?.Collider;
+        Raycast(PhysicsLayers.Monsters | PhysicsLayers.Items | PhysicsLayers.Npcs, areas: true)?.Collider;
 
     /// <summary>Mouse ray onto terrain or water, snapped to the nearest navmesh point (e.g. the shore).</summary>
     private Vector3? PickGround()

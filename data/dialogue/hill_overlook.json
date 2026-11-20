@@ -1,0 +1,14 @@
+{
+  // Story trigger on the rock plateau. Shows a full-screen image background and narration.
+  "id": "hill_overlook",
+  "commands": [
+    { "cmd": "background", "mode": "image", "image": "res://assets/backgrounds/meadow_vista.png" },
+    { "cmd": "wait", "seconds": 0.5 },
+    { "cmd": "enter", "character": "hero", "slot": "left", "expression": "surprised", "transition": "slide" },
+    { "cmd": "say", "speaker": "hero", "text": "Whoa… you can see the whole field from up here." },
+    { "cmd": "expression", "character": "hero", "expression": "happy" },
+    { "cmd": "say", "text": "Far beyond the hills, a winding road disappears into the evening light." },
+    { "cmd": "say", "speaker": "hero", "text": "Someday I'll find out where it leads." },
+    { "cmd": "exit", "character": "hero", "transition": "fade" }
+  ]
+}

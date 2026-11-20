@@ -21,12 +21,16 @@ public partial class PlayerCharacter : Actor
     /// <summary>How close the player must be to pick an item up.</summary>
     private const float PickupRange = 0.9f;
 
+    /// <summary>How close the player walks to an NPC before talking.</summary>
+    private const float TalkRange = 1.6f;
+
     /// <summary>Seconds before a dead player gets back up at the spawn point.</summary>
     [Export] public float ReviveDelay { get; set; } = 3f;
 
     private IRandomSource _rng = null!;
     private Monster? _target;
     private GroundItem? _pickup;
+    private Npc? _talkTo;
     private float _repathTimer;
     private float _reviveTimer;
 
@@ -38,6 +42,9 @@ public partial class PlayerCharacter : Actor
     public Monster? Target => _target;
     public override string DisplayName => Definition?.Name ?? Name;
     protected override Vector3 SafePosition => RespawnPoint;
+
+    /// <summary>Raised when the player has walked up to an NPC it was ordered to talk to.</summary>
+    public event Action<Npc>? TalkRequested;
 
     /// <summary>Human-readable events for the message log.</summary>
     public event Action<string, MessageKind>? Message;
@@ -74,10 +81,19 @@ public partial class PlayerCharacter : Actor
         _pickup = item;
     }
 
+    public void TalkTo(Npc npc)
+    {
+        if (IsDead)
+            return;
+        ClearOrders();
+        _talkTo = npc;
+    }
+
     public void ClearOrders()
     {
         _target = null;
         _pickup = null;
+        _talkTo = null;
         _repathTimer = 0f;
     }
 
@@ -161,6 +177,28 @@ public partial class PlayerCharacter : Actor
             TickEngage(dt);
         else if (_pickup is not null)
             TickPickup(dt);
+        else if (_talkTo is not null)
+            TickTalk(dt);
+    }
+
+    private void TickTalk(float dt)
+    {
+        if (!IsInstanceValid(_talkTo))
+        {
+            _talkTo = null;
+            return;
+        }
+        var d = _talkTo!.GlobalPosition - GlobalPosition;
+        if (new Vector2(d.X, d.Z).Length() > TalkRange)
+        {
+            Approach(_talkTo.GlobalPosition, dt);
+            return;
+        }
+        Mover.Stop();
+        Animation.FaceToward(_talkTo.GlobalPosition);
+        var npc = _talkTo;
+        _talkTo = null;
+        TalkRequested?.Invoke(npc);
     }
 
     private void TickEngage(float dt)

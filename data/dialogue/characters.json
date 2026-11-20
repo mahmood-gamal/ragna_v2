@@ -1,0 +1,7 @@
+{
+  // Dialogue cast. Portraits: res://assets/portraits/{id}/{neutral|happy|angry|sad|surprised}.png
+  "characters": [
+    { "id": "hero", "name": "Hero" },
+    { "id": "elder", "name": "Elder Maren" }
+  ]
+}

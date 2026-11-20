@@ -11,6 +11,7 @@ var styles = new (string Id, string Kind, int W, int H, Rgba Main, Rgba Accent)[
     ("player",   "humanoid", 48, 64, new(52, 96, 178), new(222, 186, 140)),
     ("jelly",    "blob",     48, 48, new(96, 190, 92), new(200, 255, 190)),
     ("shroomling","mushroom",48, 56, new(196, 64, 56), new(236, 220, 190)),
+    ("elder",    "elder",    48, 64, new(78, 128, 86), new(226, 190, 150)),
 };
 
 string[] anims = ["idle", "walk", "attack"];
@@ -29,6 +30,7 @@ foreach (var s in styles)
         switch (s.Kind)
         {
             case "humanoid": Draw.Humanoid(c, p, s.Main, s.Accent); break;
+            case "elder": Draw.Humanoid(c, p, s.Main, s.Accent, hair: new Rgba(232, 232, 236), armed: false, beard: true); break;
             case "blob": Draw.Blob(c, p, s.Main, s.Accent); break;
             default: Draw.Mushroom(c, p, s.Main, s.Accent); break;
         }
@@ -75,6 +77,64 @@ foreach (var (id, paint) in icons)
     Directory.CreateDirectory(dir);
     var path = Path.Combine(dir, $"{id}.png");
     Png.Write(path, c);
+    Console.WriteLine($"wrote {path}");
+}
+
+// Bust portraits: drawn at 96x128 and scaled x4 to 384x512, one PNG per expression.
+// Characters face screen-right; the dialogue scene flips right-side slots.
+string[] expressions = ["neutral", "happy", "angry", "sad", "surprised"];
+var cast = new (string Id, Rgba Cloth, Rgba Skin, Rgba Hair, bool Beard)[]
+{
+    ("hero",  new(52, 96, 178), new(222, 186, 140), new(98, 60, 36), false),
+    ("elder", new(78, 128, 86), new(226, 190, 150), new(232, 232, 236), true),
+};
+foreach (var who in cast)
+foreach (var expr in expressions)
+{
+    var small = new Canvas(96, 128);
+    Draw.Portrait(small, expr, who.Cloth, who.Skin, who.Hair, who.Beard);
+    small.Outline(new Rgba(24, 20, 28));
+    var big = small.Scaled(4);
+    var dir = Path.Combine(root, "assets", "portraits", who.Id);
+    Directory.CreateDirectory(dir);
+    var path = Path.Combine(dir, $"{expr}.png");
+    Png.Write(path, big);
+    Console.WriteLine($"wrote {path}");
+}
+
+// A pixel-art vista for image backgrounds (480x270, shown scaled with nearest filtering).
+{
+    var bg = new Canvas(480, 270);
+    for (int y = 0; y < 270; y++)
+    for (int x = 0; x < 480; x++)
+    {
+        float t = y / 270f;
+        bg.Set(x, y, new Rgba((int)(250 - 120 * t), (int)(190 - 40 * t), (int)(140 + 80 * t)));
+    }
+    bg.Ellipse(360, 120, 26, 26, new Rgba(255, 236, 170));
+    static float Hill(float x, float baseY, float amp, float freq, float phase) =>
+        baseY + MathF.Sin(x * freq + phase) * amp + MathF.Sin(x * freq * 2.3f + phase * 1.7f) * amp * 0.4f;
+    var layers = new (float BaseY, float Amp, float Freq, float Phase, Rgba Color)[]
+    {
+        (150, 14, 0.012f, 0.5f, new Rgba(120, 110, 150)),
+        (175, 12, 0.018f, 2.1f, new Rgba(86, 120, 110)),
+        (205, 10, 0.025f, 4.0f, new Rgba(76, 140, 72)),
+        (235, 6, 0.03f, 1.0f, new Rgba(98, 168, 70)),
+    };
+    foreach (var l in layers)
+        for (int x = 0; x < 480; x++)
+            for (int y = (int)Hill(x, l.BaseY, l.Amp, l.Freq, l.Phase); y < 270; y++)
+                bg.Set(x, y, l.Color);
+    for (int y = 205; y < 270; y++)
+    {
+        float rx = 240 + MathF.Sin(y * 0.08f) * 20 + (y - 205) * 1.2f;
+        int half = (int)(2 + (y - 205) * 0.35f);
+        bg.Rect((int)rx - half, y, half * 2, 1, new Rgba(196, 164, 110));
+    }
+    var dir = Path.Combine(root, "assets", "backgrounds");
+    Directory.CreateDirectory(dir);
+    var path = Path.Combine(dir, "meadow_vista.png");
+    Png.Write(path, bg);
     Console.WriteLine($"wrote {path}");
 }
 
@@ -148,6 +208,13 @@ sealed class Canvas(int w, int h)
         }
     }
 
+    public Canvas Scaled(int k)
+    {
+        var big = new Canvas(W * k, H * k);
+        for (int y = 0; y < big.H; y++) for (int x = 0; x < big.W; x++) big.Px[y * big.W + x] = Px[(y / k) * W + x / k];
+        return big;
+    }
+
     public void Blit(Canvas src, int ox, int oy)
     {
         for (int y = 0; y < src.H; y++) for (int x = 0; x < src.W; x++) Set(ox + x, oy + y, src.Px[y * src.W + x]);
@@ -162,8 +229,9 @@ static class Draw
     static readonly Rgba Boots = new(70, 48, 34);
 
     /// <summary>Anchor (feet) is at bottom center: (W/2, H-3).</summary>
-    public static void Humanoid(Canvas c, Pose p, Rgba tunic, Rgba skin)
+    public static void Humanoid(Canvas c, Pose p, Rgba tunic, Rgba skin, Rgba? hair = null, bool armed = true, bool beard = false)
     {
+        var hairColor = hair ?? Hair;
         float cx = c.W / 2f;
         int ground = c.H - 3;
         float bob = p.Anim switch
@@ -188,6 +256,7 @@ static class Draw
         float reach = p.Anim == "attack" ? new[] { 0f, 3f, 8f, 13f, 8f, 3f }[Math.Min(p.Frame, 5)] : 0f;
         void WeaponArm()
         {
+            if (!armed) { float ax = cx + (p.Fx == 0 ? 9 : p.Fx * 8); c.Rect((int)ax - 1, (int)(ground - 28 + bob), 3, 9, tunic.Shade(0.85f)); return; }
             float sx = cx + (p.Side ? 0 : (p.Fx == 0 ? 8 : p.Fx * 7)), sy = ground - 26 + bob;
             float hx = sx + p.Fx * (3 + reach), hy = sy + 6 + p.Fy * reach * 0.4f;
             if (p.Fx == 0) hx = sx + 2;
@@ -215,7 +284,8 @@ static class Draw
         c.Ellipse(cx + p.Fx, hy0, 8.5f, 8.5f, skin);
         if (p.FacesViewer)
         {
-            c.Ellipse(cx + p.Fx, hy0 - 4, 8.5f, 5f, Hair);
+            c.Ellipse(cx + p.Fx, hy0 - 4, 8.5f, 5f, hairColor);
+            if (beard) c.Ellipse(cx + p.Fx * 2, hy0 + 7, 5.5f, 4.5f, hairColor);
             int ey = (int)(hy0 + 1);
             if (p.Fx == 0)
             {
@@ -230,10 +300,67 @@ static class Draw
         }
         else
         {
-            c.Ellipse(cx + p.Fx, hy0 - 1, 8.5f, 8f, Hair);
+            c.Ellipse(cx + p.Fx, hy0 - 1, 8.5f, 8f, hairColor);
         }
 
         if (p.FacesViewer) WeaponArm();
+    }
+
+    /// <summary>Head-and-shoulders bust with an expression and a small symbol (placeholder for real art).</summary>
+    public static void Portrait(Canvas c, string expr, Rgba cloth, Rgba skin, Rgba hair, bool beard)
+    {
+        // Shoulders and collar
+        c.Ellipse(48, 134, 44, 36, cloth, cloth.Shade(0.8f));
+        c.Rect(40, 92, 16, 14, skin.Shade(0.9f));
+        c.Ellipse(48, 102, 12, 5, cloth.Shade(1.15f));
+        // Head, turned slightly to the right
+        c.Ellipse(50, 62, 23, 27, skin);
+        c.Ellipse(72, 64, 3, 5, skin.Shade(0.9f));
+        // Hair swept to the right so flipping is visible
+        c.Ellipse(46, 42, 26, 16, hair);
+        c.Ellipse(30, 52, 8, 16, hair);
+        c.Ellipse(62, 38, 14, 8, hair.Shade(1.1f));
+        if (beard)
+            c.Ellipse(52, 86, 15, 12, hair);
+
+        var eye = new Rgba(30, 24, 36);
+        var brow = hair.Shade(0.6f);
+        int ly = 60, lx = 42, rx = 60;
+        switch (expr)
+        {
+            case "happy":
+                c.Line(lx - 3, ly + 1, lx, ly - 2, eye, 2); c.Line(lx, ly - 2, lx + 3, ly + 1, eye, 2);
+                c.Line(rx - 3, ly + 1, rx, ly - 2, eye, 2); c.Line(rx, ly - 2, rx + 3, ly + 1, eye, 2);
+                if (!beard) { c.Line(44, 76, 50, 80, eye, 2); c.Line(50, 80, 57, 76, eye, 2); }
+                else c.Line(46, 79, 56, 79, eye, 2);
+                c.Line(82, 18, 82, 30, new Rgba(255, 230, 120), 2); c.Line(76, 24, 88, 24, new Rgba(255, 230, 120), 2);
+                break;
+            case "angry":
+                c.Line(lx - 5, ly - 9, lx + 4, ly - 5, brow, 3); c.Line(rx - 4, ly - 5, rx + 5, ly - 9, brow, 3);
+                c.Rect(lx - 2, ly - 1, 4, 4, eye); c.Rect(rx - 2, ly - 1, 4, 4, eye);
+                c.Line(45, 80, 50, 77, eye, 2); c.Line(50, 77, 56, 80, eye, 2);
+                var red = new Rgba(220, 50, 50);
+                c.Line(78, 22, 84, 28, red, 2); c.Line(84, 22, 78, 28, red, 2); c.Line(81, 18, 81, 32, red, 2);
+                break;
+            case "sad":
+                c.Line(lx - 5, ly - 5, lx + 4, ly - 9, brow, 2); c.Line(rx - 4, ly - 9, rx + 5, ly - 5, brow, 2);
+                c.Rect(lx - 2, ly, 4, 3, eye); c.Rect(rx - 2, ly, 4, 3, eye);
+                c.Line(45, 80, 50, 77, eye, 2); c.Line(50, 77, 56, 80, eye, 2);
+                c.Ellipse(rx + 3, ly + 9, 2, 3, new Rgba(120, 180, 255));
+                break;
+            case "surprised":
+                c.Line(lx - 4, ly - 10, lx + 4, ly - 10, brow, 2); c.Line(rx - 4, ly - 10, rx + 4, ly - 10, brow, 2);
+                c.Ellipse(lx, ly, 3.5f, 4.5f, eye); c.Ellipse(rx, ly, 3.5f, 4.5f, eye);
+                c.Ellipse(lx - 1, ly - 2, 1.2f, 1.2f, new Rgba(255, 255, 255)); c.Ellipse(rx - 1, ly - 2, 1.2f, 1.2f, new Rgba(255, 255, 255));
+                c.Ellipse(50, 79, 3.5f, 4.5f, eye);
+                c.Rect(80, 12, 4, 14, new Rgba(255, 220, 60)); c.Rect(80, 29, 4, 4, new Rgba(255, 220, 60));
+                break;
+            default:
+                c.Line(lx - 4, ly - 7, lx + 4, ly - 7, brow, 2); c.Line(rx - 4, ly - 7, rx + 4, ly - 7, brow, 2);
+                c.Rect(lx - 2, ly - 1, 4, 5, eye); c.Rect(rx - 2, ly - 1, 4, 5, eye);
+                c.Line(46, 78, 55, 78, eye, 2);
+                break;
+        }
     }
 
     /// <summary>A jelly blob that hops when walking and lunges when attacking.</summary>

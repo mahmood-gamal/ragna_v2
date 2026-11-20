@@ -43,7 +43,9 @@ public static partial class MapParser
         var cells = parsedRows.SelectMany(r => r).ToArray();
         var spawn = new GridPoint(file.Spawn?.X ?? width / 2, file.Spawn?.Z ?? parsedRows.Count / 2);
         var monsterSpawns = file.Monsters ?? [];
-        var map = new MapDefinition(file.Name ?? "Unnamed", width, parsedRows.Count, cells, spawn, tiles, monsterSpawns);
+        var npcs = file.Npcs ?? [];
+        var triggers = file.Triggers ?? [];
+        var map = new MapDefinition(file.Name ?? "Unnamed", width, parsedRows.Count, cells, spawn, tiles, monsterSpawns, npcs, triggers);
 
         if (!map.InBounds(spawn.X, spawn.Z))
             throw new MapFormatException($"Spawn ({spawn.X}, {spawn.Z}) is outside the map.");
@@ -59,6 +61,21 @@ public static partial class MapParser
                 throw new MapFormatException($"Monster spawn '{ms.Monster}' at ({ms.X}, {ms.Z}) is outside the map.");
             if (ms.Count < 1 || ms.Radius < 0)
                 throw new MapFormatException($"Monster spawn '{ms.Monster}' needs count >= 1 and radius >= 0.");
+        }
+
+        foreach (var npc in npcs)
+        {
+            if (string.IsNullOrWhiteSpace(npc.Id) || string.IsNullOrWhiteSpace(npc.Sprite) || string.IsNullOrWhiteSpace(npc.Dialogue))
+                throw new MapFormatException("An NPC needs an id, a sprite and a dialogue.");
+            if (!map.InBounds(npc.X, npc.Z))
+                throw new MapFormatException($"NPC '{npc.Id}' at ({npc.X}, {npc.Z}) is outside the map.");
+        }
+        foreach (var t in triggers)
+        {
+            if (string.IsNullOrWhiteSpace(t.Id) || string.IsNullOrWhiteSpace(t.Dialogue))
+                throw new MapFormatException("A story trigger needs an id and a dialogue.");
+            if (!map.InBounds(t.X, t.Z) || t.Radius <= 0)
+                throw new MapFormatException($"Story trigger '{t.Id}' must be inside the map with radius > 0.");
         }
 
         return map;
@@ -101,7 +118,8 @@ public static partial class MapParser
         return new MapCell(code, height, slope);
     }
 
-    private sealed record MapFile(string? Name, SpawnEntry? Spawn, List<string>? Rows, List<SpawnDefinition>? Monsters);
+    private sealed record MapFile(string? Name, SpawnEntry? Spawn, List<string>? Rows, List<SpawnDefinition>? Monsters,
+        List<NpcDefinition>? Npcs, List<StoryTriggerDefinition>? Triggers);
 
     private sealed record SpawnEntry(int X, int Z);
 }

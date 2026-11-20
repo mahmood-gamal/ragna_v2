@@ -1,6 +1,14 @@
 {
   "name": "Meadow Field",
   "spawn": { "x": 24, "z": 30 },
+  "npcs": [
+    { "id": "elder", "name": "Elder Maren", "sprite": "res://data/sprites/elder.json", "x": 22, "z": 32,
+      "dialogue": "res://data/dialogue/elder_intro.json", "facingDegrees": 160 }
+  ],
+  "triggers": [
+    { "id": "hill_overlook", "x": 30, "z": 8, "radius": 1.6,
+      "dialogue": "res://data/dialogue/hill_overlook.json", "flag": "seen_hill_overlook" }
+  ],
   "monsters": [
     { "monster": "jelly", "x": 8, "z": 14, "radius": 4, "count": 4 },
     { "monster": "jelly", "x": 20, "z": 22, "radius": 3, "count": 3 },

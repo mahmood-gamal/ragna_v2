@@ -1,9 +1,11 @@
 using Game.Core.Actors;
 using Game.Core.Combat;
 using Game.Core.Config;
+using Game.Core.Dialogue;
 using Game.Core.Items;
 using Game.Core.Map;
 using Game.Core.Session;
+using Game.Dialogue;
 using Game.Gameplay.Actors;
 using Game.Gameplay.Camera;
 using Game.Gameplay.Fx;
@@ -28,6 +30,7 @@ public partial class Main : Node3D
     [Export(PropertyHint.File, "*.json")] public string SettingsPath { get; set; } = "res://data/config/game_settings.json";
     [Export(PropertyHint.File, "*.json")] public string PlayerPath { get; set; } = "res://data/player/player.json";
     [Export(PropertyHint.File, "*.json")] public string ItemCatalogPath { get; set; } = "res://data/items/items.json";
+    [Export(PropertyHint.File, "*.json")] public string CharacterCatalogPath { get; set; } = "res://data/dialogue/characters.json";
 
     private readonly IRandomSource _rng = new SystemRandomSource();
     private NavigationRegion3D _navRegion = null!;
@@ -37,6 +40,8 @@ public partial class Main : Node3D
     private GroundItems _groundItems = null!;
     private MapDefinition _map = null!;
     private ItemCatalog _items = null!;
+    private DialogueScene _dialogue = null!;
+    private Hud _hud = null!;
 
     /// <summary>Raised once the world is built, navigation is ready and monsters are placed.</summary>
     public event Action? WorldReady;
@@ -46,6 +51,7 @@ public partial class Main : Node3D
     public GroundItems GroundItems => _groundItems;
     public MessageLog Log { get; } = new();
     public SaveController SaveController { get; private set; } = null!;
+    public DialogueScene Dialogue => _dialogue;
 
     public override void _Ready()
     {
@@ -58,11 +64,13 @@ public partial class Main : Node3D
         var cameraRig = GetNode<CameraRig>("CameraRig");
         var marker = GetNode<ClickMarker>("ClickMarker");
         _groundItems = GetNode<GroundItems>("GroundItems");
-        var hud = GetNode<Hud>("Hud");
+        var hud = _hud = GetNode<Hud>("Hud");
+        _dialogue = GetNode<DialogueScene>("Dialogue");
         SaveController = GetNode<SaveController>("SaveController");
 
         GameSettings settings;
         PlayerDefinition playerDefinition;
+        CharacterCatalog cast;
         try
         {
             settings = GameSettings.Parse(ResFile.ReadText(SettingsPath));
@@ -70,6 +78,7 @@ public partial class Main : Node3D
             _map = MapParser.Parse(ResFile.ReadText(MapPath), tiles);
             playerDefinition = PlayerDefinition.Parse(ResFile.ReadText(PlayerPath));
             _items = ItemCatalog.Parse(ResFile.ReadText(ItemCatalogPath));
+            cast = CharacterCatalog.Parse(ResFile.ReadText(CharacterCatalogPath));
         }
         catch (Exception ex) when (ex is MapFormatException or FormatException or System.IO.IOException)
         {
@@ -96,6 +105,19 @@ public partial class Main : Node3D
         hud.Bind(_player, Log);
         SaveController.Bind(_player, Log, MapPath.GetFile().GetBaseName());
         _spawner.MonsterKilled += OnMonsterKilled;
+
+        _dialogue.Configure(cast, GameState.Of(this).Flags, settings.Dialogue);
+        _dialogue.Started += () => _hud.Visible = false;
+        _dialogue.Finished += () => _hud.Visible = true;
+        _player.TalkRequested += OnTalkRequested;
+        try
+        {
+            SpawnNpcsAndTriggers();
+        }
+        catch (Exception ex) when (ex is FormatException or System.IO.IOException)
+        {
+            GD.PushError($"Failed to place NPCs: {ex.Message}");
+        }
 
         cameraRig.Target = _player;
         cameraRig.Configure(settings.Camera);
@@ -164,5 +186,56 @@ public partial class Main : Node3D
             else
                 GD.PushWarning($"{monster.Definition.Id} drops unknown item '{drop.ItemId}'.");
         }
+    }
+
+    private void SpawnNpcsAndTriggers()
+    {
+        var sheets = new Dictionary<string, Game.Core.Sprites.SpriteSheetDefinition>();
+        foreach (var def in _map.Npcs)
+        {
+            if (!sheets.TryGetValue(def.Sprite, out var sheet))
+                sheets[def.Sprite] = sheet = Game.Core.Sprites.SpriteSheetDefinition.Parse(ResFile.ReadText(def.Sprite));
+            var npc = Npc.Create(def, sheet);
+            AddChild(npc);
+            npc.GlobalPosition = MapLayout.CellCenter(_map, new GridPoint(def.X, def.Z)).ToGodot();
+        }
+
+        foreach (var def in _map.Triggers)
+        {
+            var trigger = StoryTrigger.Create(def);
+            AddChild(trigger);
+            trigger.GlobalPosition = MapLayout.CellCenter(_map, new GridPoint(def.X, def.Z)).ToGodot();
+            trigger.Entered += OnTriggerEntered;
+        }
+    }
+
+    private void OnTalkRequested(Npc npc)
+    {
+        npc.FaceToward(_player.GlobalPosition);
+        if (!_dialogue.Play(npc.Definition.Dialogue))
+        {
+            npc.ResetFacing();
+            return;
+        }
+
+        void ResetFacingOnce()
+        {
+            _dialogue.Finished -= ResetFacingOnce;
+            if (IsInstanceValid(npc)) npc.ResetFacing();
+        }
+        _dialogue.Finished += ResetFacingOnce;
+    }
+
+    private void OnTriggerEntered(StoryTrigger trigger)
+    {
+        var flags = GameState.Of(this).Flags;
+        if (trigger.Definition.Flag is { } flag && flags.Get(flag))
+            return;
+        if (_player.IsDead || _dialogue.IsPlaying)
+            return;
+        _player.ClearOrders();
+        _player.Mover.Stop();
+        if (_dialogue.Play(trigger.Definition.Dialogue) && trigger.Definition.Flag is { } once)
+            flags.Set(once);
     }
 }

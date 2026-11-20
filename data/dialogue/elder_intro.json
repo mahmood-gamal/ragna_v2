@@ -1,0 +1,61 @@
+{
+  // Talking to Elder Maren. Uses every command: background, enter, exit, expression, say,
+  // choice, set_flag, if_flag, wait (plus label / goto / end for branching).
+  "id": "elder_intro",
+  "commands": [
+    { "cmd": "background", "mode": "world" },
+    { "cmd": "if_flag", "flag": "elder_quest_accepted", "goto": "thanks" },
+    { "cmd": "if_flag", "flag": "elder_met", "goto": "again" },
+    { "cmd": "set_flag", "flag": "elder_met" },
+
+    { "cmd": "enter", "character": "elder", "slot": "right", "expression": "neutral" },
+    { "cmd": "wait", "seconds": 0.2 },
+    { "cmd": "enter", "character": "hero", "slot": "left", "expression": "neutral" },
+    { "cmd": "say", "speaker": "elder", "text": "Ah, a traveler! It's been a long while since anyone walked through the Meadow Field." },
+    { "cmd": "expression", "character": "hero", "expression": "happy" },
+    { "cmd": "say", "speaker": "hero", "text": "Hello! I'm just passing through. Is everything all right here?" },
+    { "cmd": "expression", "character": "elder", "expression": "sad" },
+    { "cmd": "say", "speaker": "elder", "text": "Not quite. The shroomlings on the eastern hill have grown restless. They chase anyone who wanders near." },
+    { "cmd": "expression", "character": "hero", "expression": "surprised" },
+    { "cmd": "say", "speaker": "hero", "text": "The red mushrooms? One of them nearly took a bite out of my ankle!" },
+    { "cmd": "expression", "character": "elder", "expression": "neutral" },
+    { "cmd": "expression", "character": "hero", "expression": "neutral" },
+    { "cmd": "say", "speaker": "elder", "text": "Would you thin their numbers a little? I can't offer much, but I'd be grateful." },
+    { "cmd": "label", "name": "ask" },
+    { "cmd": "choice", "options": [
+      { "text": "Leave it to me!", "goto": "accept", "setFlag": "elder_quest_accepted" },
+      { "text": "Sorry, I'm in a hurry.", "goto": "decline" }
+    ] },
+
+    { "cmd": "label", "name": "accept" },
+    { "cmd": "expression", "character": "hero", "expression": "happy" },
+    { "cmd": "expression", "character": "elder", "expression": "happy" },
+    { "cmd": "say", "speaker": "elder", "text": "Wonderful! Mind the cliffs, and come back if you need a rest." },
+    { "cmd": "goto", "label": "farewell" },
+
+    { "cmd": "label", "name": "decline" },
+    { "cmd": "expression", "character": "hero", "expression": "sad" },
+    { "cmd": "expression", "character": "elder", "expression": "angry" },
+    { "cmd": "say", "speaker": "elder", "text": "Hmph. Young folk, always rushing somewhere…" },
+    { "cmd": "expression", "character": "elder", "expression": "neutral" },
+    { "cmd": "say", "speaker": "elder", "text": "Well. If you change your mind, I'll be right here." },
+
+    { "cmd": "label", "name": "farewell" },
+    { "cmd": "wait", "seconds": 0.3 },
+    { "cmd": "exit", "character": "elder", "transition": "fade" },
+    { "cmd": "exit", "character": "hero", "transition": "slide" },
+    { "cmd": "end" },
+
+    { "cmd": "label", "name": "again" },
+    { "cmd": "enter", "character": "elder", "slot": "right", "expression": "neutral" },
+    { "cmd": "enter", "character": "hero", "slot": "left", "expression": "neutral" },
+    { "cmd": "say", "speaker": "elder", "text": "Back again? Have you thought about the shroomlings?" },
+    { "cmd": "goto", "label": "ask" },
+
+    { "cmd": "label", "name": "thanks" },
+    { "cmd": "enter", "character": "elder", "slot": "right", "expression": "happy" },
+    { "cmd": "say", "speaker": "elder", "text": "Thank you for looking into the shroomlings. Rest here as long as you like." },
+    { "cmd": "exit", "character": "elder", "transition": "fade" },
+    { "cmd": "end" }
+  ]
+}

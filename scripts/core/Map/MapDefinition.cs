@@ -26,7 +26,8 @@ public sealed class MapDefinition
     private readonly MapCell[] _cells;
 
     public MapDefinition(string name, int width, int depth, MapCell[] cells, GridPoint spawn, TileCatalog tiles,
-        IReadOnlyList<SpawnDefinition>? monsterSpawns = null)
+        IReadOnlyList<SpawnDefinition>? monsterSpawns = null, IReadOnlyList<NpcDefinition>? npcs = null,
+        IReadOnlyList<StoryTriggerDefinition>? triggers = null)
     {
         if (cells.Length != width * depth)
             throw new ArgumentException("Cell count does not match width × depth.", nameof(cells));
@@ -37,6 +38,8 @@ public sealed class MapDefinition
         Spawn = spawn;
         Tiles = tiles;
         MonsterSpawns = monsterSpawns ?? [];
+        Npcs = npcs ?? [];
+        Triggers = triggers ?? [];
     }
 
     public string Name { get; }
@@ -45,6 +48,8 @@ public sealed class MapDefinition
     public GridPoint Spawn { get; }
     public TileCatalog Tiles { get; }
     public IReadOnlyList<SpawnDefinition> MonsterSpawns { get; }
+    public IReadOnlyList<NpcDefinition> Npcs { get; }
+    public IReadOnlyList<StoryTriggerDefinition> Triggers { get; }
 
     public bool InBounds(int x, int z) => x >= 0 && z >= 0 && x < Width && z < Depth;
 
