@@ -1,0 +1,10 @@
+{
+  // Tile catalog. "code" is the letter used in map rows. Colors drive the generated placeholder
+  // textures; set "topTexture"/"sideTexture" to a res:// PNG to use real art instead.
+  "tiles": [
+    { "code": "g", "name": "grass", "kind": "ground", "topColor": "#6a9f3e", "sideColor": "#7b5b3a" },
+    { "code": "d", "name": "dirt",  "kind": "ground", "topColor": "#b4935f", "sideColor": "#8a6a45" },
+    { "code": "r", "name": "rock",  "kind": "ground", "topColor": "#8c8c86", "sideColor": "#6b6b66" },
+    { "code": "w", "name": "water", "kind": "water",  "topColor": "#3a7fc0" }
+  ]
+}

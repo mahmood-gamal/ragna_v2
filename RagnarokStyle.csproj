@@ -1,0 +1,19 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>Game</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Core logic and tests are separate projects; keep their sources out of the Godot assembly. -->
+  <ItemGroup>
+    <Compile Remove="scripts/core/**" />
+    <Compile Remove="tests/**" />
+    <None Remove="scripts/core/**;tests/**" />
+    <EmbeddedResource Remove="scripts/core/**;tests/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="scripts/core/Game.Core.csproj" />
+  </ItemGroup>
+</Project>

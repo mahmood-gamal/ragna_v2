@@ -1,0 +1,18 @@
+{
+  "camera": {
+    "pitchDegrees": 45,
+    "fovDegrees": 30,
+    "minDistance": 8,
+    "maxDistance": 26,
+    "defaultDistance": 16,
+    "zoomStep": 2,
+    "followSharpness": 12,
+    "rotateSharpness": 10,
+    "zoomSharpness": 10
+  },
+  "movement": {
+    "moveSpeed": 4.5,
+    "holdRepathInterval": 0.15,
+    "holdMinTargetDelta": 0.4
+  }
+}
