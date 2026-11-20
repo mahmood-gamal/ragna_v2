@@ -1,13 +1,18 @@
 using Game.Core.Actors;
 using Game.Core.Combat;
 using Game.Core.Config;
+using Game.Core.Items;
 using Game.Core.Map;
+using Game.Core.Session;
 using Game.Gameplay.Actors;
 using Game.Gameplay.Camera;
 using Game.Gameplay.Fx;
+using Game.Gameplay.Items;
 using Game.Gameplay.Player;
+using Game.Gameplay.Services;
 using Game.Gameplay.Util;
 using Game.Gameplay.World;
+using Game.Ui;
 using Godot;
 
 namespace Game.Gameplay;
@@ -22,19 +27,25 @@ public partial class Main : Node3D
     [Export(PropertyHint.File, "*.json")] public string TileCatalogPath { get; set; } = "res://data/tiles.json";
     [Export(PropertyHint.File, "*.json")] public string SettingsPath { get; set; } = "res://data/config/game_settings.json";
     [Export(PropertyHint.File, "*.json")] public string PlayerPath { get; set; } = "res://data/player/player.json";
+    [Export(PropertyHint.File, "*.json")] public string ItemCatalogPath { get; set; } = "res://data/items/items.json";
 
     private readonly IRandomSource _rng = new SystemRandomSource();
     private NavigationRegion3D _navRegion = null!;
     private PlayerCharacter _player = null!;
     private PlayerInput _playerInput = null!;
     private MonsterSpawner _spawner = null!;
+    private GroundItems _groundItems = null!;
     private MapDefinition _map = null!;
+    private ItemCatalog _items = null!;
 
     /// <summary>Raised once the world is built, navigation is ready and monsters are placed.</summary>
     public event Action? WorldReady;
 
     public PlayerCharacter Player => _player;
     public MonsterSpawner Spawner => _spawner;
+    public GroundItems GroundItems => _groundItems;
+    public MessageLog Log { get; } = new();
+    public SaveController SaveController { get; private set; } = null!;
 
     public override void _Ready()
     {
@@ -46,6 +57,9 @@ public partial class Main : Node3D
         _spawner = GetNode<MonsterSpawner>("Monsters");
         var cameraRig = GetNode<CameraRig>("CameraRig");
         var marker = GetNode<ClickMarker>("ClickMarker");
+        _groundItems = GetNode<GroundItems>("GroundItems");
+        var hud = GetNode<Hud>("Hud");
+        SaveController = GetNode<SaveController>("SaveController");
 
         GameSettings settings;
         PlayerDefinition playerDefinition;
@@ -55,6 +69,7 @@ public partial class Main : Node3D
             var tiles = TileCatalog.Parse(ResFile.ReadText(TileCatalogPath));
             _map = MapParser.Parse(ResFile.ReadText(MapPath), tiles);
             playerDefinition = PlayerDefinition.Parse(ResFile.ReadText(PlayerPath));
+            _items = ItemCatalog.Parse(ResFile.ReadText(ItemCatalogPath));
         }
         catch (Exception ex) when (ex is MapFormatException or FormatException or System.IO.IOException)
         {
@@ -69,13 +84,18 @@ public partial class Main : Node3D
         var spawn = MapLayout.CellCenter(_map, _map.Spawn).ToGodot() + Vector3.Up * 0.3f;
         _player.GlobalPosition = spawn;
         _player.RespawnPoint = spawn;
-        _player.Configure(playerDefinition, settings.Progression, _rng);
+        _player.Configure(playerDefinition, settings.Progression, _items, _rng);
         _player.Mover.MoveSpeed = settings.Movement.MoveSpeed;
         _player.Animation.WalkReferenceSpeed = settings.Movement.MoveSpeed;
-        _player.Message += text => GD.Print(text);
+        _player.Message += (text, kind) => Log.Add(text, kind);
+        Log.Added += m => GD.Print(m.Text);
         _playerInput.Configure(settings.Movement);
         _playerInput.InputEnabled = false;
         _playerInput.DestinationIssued += marker.ShowAt;
+
+        hud.Bind(_player, Log);
+        SaveController.Bind(_player, Log, MapPath.GetFile().GetBaseName());
+        _spawner.MonsterKilled += OnMonsterKilled;
 
         cameraRig.Target = _player;
         cameraRig.Configure(settings.Camera);
@@ -128,6 +148,21 @@ public partial class Main : Node3D
 
         _playerInput.InputEnabled = true;
         GD.Print($"Navmesh ready ({polygons} polygons); {_spawner.Monsters.Count()} monsters spawned.");
+        Log.Add($"Welcome to {_map.Name}.", MessageKind.System);
         WorldReady?.Invoke();
+    }
+
+    private void OnMonsterKilled(Monster monster)
+    {
+        if (monster.Killer != _player)
+            return;
+        Log.Add($"You defeated {monster.DisplayName}.", MessageKind.Combat);
+        foreach (var drop in Loot.Roll(monster.Definition.Drops, _rng))
+        {
+            if (_items.TryGet(drop.ItemId, out var item))
+                _groundItems.Drop(item, drop.Count, monster.GlobalPosition);
+            else
+                GD.PushWarning($"{monster.Definition.Id} drops unknown item '{drop.ItemId}'.");
+        }
     }
 }

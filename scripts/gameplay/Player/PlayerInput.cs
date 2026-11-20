@@ -1,5 +1,6 @@
 using Game.Core.Movement;
 using Game.Gameplay.Actors;
+using Game.Gameplay.Items;
 using Game.Gameplay.Physics;
 using Game.Gameplay.Util;
 using Godot;
@@ -9,8 +10,9 @@ namespace Game.Gameplay.Player;
 /// <summary>
 /// Mouse controls. A press starts in <see cref="_UnhandledInput"/> (so UI can consume clicks first) and is
 /// resolved in the next physics frame, where raycasts are safe:
-/// clicking a monster engages it (auto-attack); clicking ground moves, and holding keeps steering toward
-/// the cursor with repaths throttled by <see cref="HoldToMoveTracker"/>.
+/// clicking a monster engages it (auto-attack), clicking an item picks it up, clicking ground moves, and
+/// holding keeps steering toward the cursor with repaths throttled by <see cref="HoldToMoveTracker"/>.
+/// Whatever is under the cursor gets highlighted.
 /// </summary>
 public partial class PlayerInput : Node
 {
@@ -21,6 +23,7 @@ public partial class PlayerInput : Node
 
     private PlayerCharacter _player = null!;
     private HoldToMoveTracker _tracker = new(new MovementSettings());
+    private IHoverable? _hovered;
     private bool _pressPending;
     private bool _held;
 
@@ -47,11 +50,14 @@ public partial class PlayerInput : Node
             _held = false;
 
         bool canAct = InputEnabled && !_player.IsDead;
+        var pick = canAct && !_held ? PickInteractable() : null;
+        SetHovered(pick as IHoverable);
+
         if (_pressPending)
         {
             _pressPending = false;
             if (canAct)
-                ResolvePress();
+                ResolvePress(pick);
         }
 
         bool down = canAct && _held;
@@ -59,43 +65,68 @@ public partial class PlayerInput : Node
         if (_tracker.Update(down, cursor?.ToNumerics(), (float)delta) is { } d)
         {
             var target = d.ToGodot();
-            _player.Disengage();
+            _player.ClearOrders();
             if (_player.Mover.MoveTo(target))
                 EmitSignal(SignalName.DestinationIssued, target);
         }
     }
 
-    private void ResolvePress()
+    public override void _ExitTree() => SetHovered(null);
+
+    private void ResolvePress(GodotObject? pick)
     {
-        if (Raycast(PhysicsLayers.Monsters) is { Collider: Monster monster } && !monster.IsDead)
+        switch (pick)
         {
-            _player.Engage(monster);
-            _held = false;
-            return;
+            case Monster { IsDead: false } monster:
+                _player.Engage(monster);
+                _held = false;
+                return;
+            case GroundItem item:
+                _player.PickUp(item);
+                _held = false;
+                return;
+            default:
+                _held = true; // the hold tracker issues the first move this same frame
+                return;
         }
-        _held = true; // the hold tracker issues the first move this same frame
     }
+
+    private void SetHovered(IHoverable? hoverable)
+    {
+        if (ReferenceEquals(hoverable, _hovered))
+            return;
+        if (_hovered is GodotObject old && IsInstanceValid(old))
+            _hovered.SetHovered(false);
+        _hovered = hoverable;
+        _hovered?.SetHovered(true);
+    }
+
+    /// <summary>The monster or ground item under the cursor, if any.</summary>
+    private GodotObject? PickInteractable() =>
+        Raycast(PhysicsLayers.Monsters | PhysicsLayers.Items, areas: true)?.Collider;
 
     /// <summary>Mouse ray onto terrain or water, snapped to the nearest navmesh point (e.g. the shore).</summary>
     private Vector3? PickGround()
     {
-        if (Raycast(PhysicsLayers.Terrain | PhysicsLayers.Water) is not { } hit)
+        if (Raycast(PhysicsLayers.Terrain | PhysicsLayers.Water, areas: false) is not { } hit)
             return null;
         return NavigationServer3D.MapGetClosestPoint(_player.GetWorld3D().NavigationMap, hit.Position);
     }
 
     private readonly record struct Hit(Vector3 Position, GodotObject? Collider);
 
-    private Hit? Raycast(uint mask)
+    private Hit? Raycast(uint mask, bool areas)
     {
-        var camera = GetViewport().GetCamera3D();
+        var viewport = GetViewport();
+        var camera = viewport.GetCamera3D();
         if (camera is null)
             return null;
 
-        var mouse = GetViewport().GetMousePosition();
+        var mouse = viewport.GetMousePosition();
         var from = camera.ProjectRayOrigin(mouse);
         var to = from + camera.ProjectRayNormal(mouse) * RayLength;
         var query = PhysicsRayQueryParameters3D.Create(from, to, mask);
+        query.CollideWithAreas = areas;
         var result = camera.GetWorld3D().DirectSpaceState.IntersectRay(query);
         if (result.Count == 0)
             return null;

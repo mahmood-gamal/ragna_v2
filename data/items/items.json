@@ -1,0 +1,28 @@
+{
+  // Item catalog. "type": consumable | etc | equipment. Icons are 32x32 PNGs.
+  "items": [
+    {
+      "id": "red_potion",
+      "name": "Red Potion",
+      "type": "consumable",
+      "description": "A bitter red brew. Restores 40 HP.",
+      "icon": "res://assets/items/red_potion.png",
+      "maxStack": 99,
+      "effect": { "healHp": 40 }
+    },
+    {
+      "id": "jelly_goo",
+      "name": "Jelly Goo",
+      "type": "etc",
+      "description": "Sticky green goo left behind by a jelly.",
+      "icon": "res://assets/items/jelly_goo.png"
+    },
+    {
+      "id": "mushroom_cap",
+      "name": "Mushroom Cap",
+      "type": "etc",
+      "description": "The spotted cap of a shroomling. Smells earthy.",
+      "icon": "res://assets/items/mushroom_cap.png"
+    }
+  ]
+}

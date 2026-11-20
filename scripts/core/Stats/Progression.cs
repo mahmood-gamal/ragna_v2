@@ -42,6 +42,15 @@ public sealed class Progression
 
     public static int StatPointsForReaching(int level) => level / 5 + 3;
 
+    /// <summary>Sets level, EXP and points directly (loading a save). Raises <see cref="Changed"/>, not <see cref="LeveledUp"/>.</summary>
+    public void Restore(int level, long exp, int statPoints)
+    {
+        Level = Math.Clamp(level, 1, _curve.MaxLevel);
+        Exp = IsMaxLevel ? 0 : Math.Clamp(exp, 0, ExpToNext - 1);
+        StatPoints = Math.Max(0, statPoints);
+        Changed?.Invoke();
+    }
+
     public static int RaiseCost(int currentValue) => Math.Max(0, currentValue - 1) / 10 + 2;
 
     public LevelUpResult AddExp(long amount)

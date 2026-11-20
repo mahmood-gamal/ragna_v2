@@ -1,4 +1,4 @@
-// Generates placeholder 8-direction sprite sheets (idle / walk / attack).
+// Generates placeholder art: 8-direction sprite sheets (idle / walk / attack) and item icons.
 // Run from the repo root:   dotnet run --file tools/ArtGen/GeneratePlaceholderArt.cs
 // Layout matches docs/sprite-format.md; replace the PNGs with real art of the same layout.
 
@@ -40,6 +40,42 @@ foreach (var s in styles)
     var path = Path.Combine(dir, $"{s.Id}.png");
     Png.Write(path, sheet);
     Console.WriteLine($"wrote {path} ({sheet.W}x{sheet.H})");
+}
+
+// Item icons: 32x32, transparent, outlined.
+var icons = new (string Id, Action<Canvas> Paint)[]
+{
+    ("red_potion", c =>
+    {
+        c.Rect(13, 5, 6, 3, new Rgba(150, 110, 70));           // cork
+        c.Rect(14, 8, 4, 5, new Rgba(220, 230, 240, 200));     // neck
+        c.Ellipse(16, 20, 9, 9, new Rgba(205, 40, 50), new Rgba(150, 25, 35));
+        c.Ellipse(12.5f, 17, 2.2f, 2.8f, new Rgba(255, 170, 170));
+    }),
+    ("jelly_goo", c =>
+    {
+        c.Ellipse(16, 21, 11, 7, new Rgba(96, 190, 92), new Rgba(70, 150, 70));
+        c.Ellipse(16, 14, 6, 6, new Rgba(110, 205, 104));
+        c.Ellipse(13, 12, 2, 2, new Rgba(210, 255, 200));
+    }),
+    ("mushroom_cap", c =>
+    {
+        c.Ellipse(16, 16, 13, 8, new Rgba(196, 64, 56), new Rgba(150, 45, 40));
+        foreach (var (x, y) in new[] { (10f, 14f), (19f, 12f), (22f, 17f), (14f, 19f) })
+            c.Ellipse(x, y, 2.2f, 1.8f, new Rgba(236, 220, 190));
+        c.Rect(13, 23, 6, 4, new Rgba(236, 220, 190));
+    }),
+};
+foreach (var (id, paint) in icons)
+{
+    var c = new Canvas(32, 32);
+    paint(c);
+    c.Outline(new Rgba(24, 20, 28));
+    var dir = Path.Combine(root, "assets", "items");
+    Directory.CreateDirectory(dir);
+    var path = Path.Combine(dir, $"{id}.png");
+    Png.Write(path, c);
+    Console.WriteLine($"wrote {path}");
 }
 
 readonly record struct Rgba(byte R, byte G, byte B, byte A = 255)

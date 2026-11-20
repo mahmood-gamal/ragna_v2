@@ -6,6 +6,9 @@
 [ext_resource type="Script" path="res://scripts/gameplay/Fx/ClickMarker.cs" id="4_marker"]
 [ext_resource type="Script" path="res://scripts/gameplay/Actors/MonsterSpawner.cs" id="5_spawner"]
 [ext_resource type="PackedScene" path="res://scenes/monster.tscn" id="6_monster"]
+[ext_resource type="Script" path="res://scripts/gameplay/Items/GroundItems.cs" id="7_items"]
+[ext_resource type="Script" path="res://scripts/ui/Hud.cs" id="8_hud"]
+[ext_resource type="Script" path="res://scripts/gameplay/Services/SaveController.cs" id="9_save"]
 
 [sub_resource type="Environment" id="Env_world"]
 background_mode = 1
@@ -49,3 +52,12 @@ script = ExtResource("4_marker")
 [node name="Monsters" type="Node3D" parent="."]
 script = ExtResource("5_spawner")
 MonsterScene = ExtResource("6_monster")
+
+[node name="GroundItems" type="Node3D" parent="."]
+script = ExtResource("7_items")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+script = ExtResource("8_hud")
+
+[node name="SaveController" type="Node" parent="."]
+script = ExtResource("9_save")

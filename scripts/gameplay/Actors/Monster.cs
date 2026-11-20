@@ -2,6 +2,7 @@ using Game.Core.Actors;
 using Game.Core.Ai;
 using Game.Core.Combat;
 using Game.Core.Sprites;
+using Game.Gameplay.Items;
 using Game.Gameplay.Physics;
 using Game.Gameplay.Util;
 using Godot;
@@ -12,8 +13,9 @@ namespace Game.Gameplay.Actors;
 /// A monster: drives its <see cref="MonsterBrain"/> each physics frame and carries out the commands.
 /// The node is reused across deaths: <see cref="Respawn"/> resets it in place instead of re-instancing.
 /// </summary>
-public partial class Monster : Actor
+public partial class Monster : Actor, IHoverable
 {
+    private Label3D? _nameTag;
     private MonsterBrain _brain = null!;
     private IRandomSource _rng = null!;
     private Actor? _target;
@@ -45,6 +47,30 @@ public partial class Monster : Actor
         Animation.WalkReferenceSpeed = definition.MoveSpeed;
         MeasureSprite();
         Died += _ => OnDied();
+
+        _nameTag = new Label3D
+        {
+            Text = $"{definition.Name}  Lv {definition.Level}",
+            FontSize = 40,
+            PixelSize = 0.006f,
+            OutlineSize = 10,
+            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+            NoDepthTest = true,
+            RenderPriority = 15,
+            OutlineRenderPriority = 14,
+            Layers = PhysicsLayers.RenderActors,
+            Position = new Vector3(0f, VisualHeight + 0.4f, 0f),
+            Modulate = definition.Behavior.Aggressive ? new Color(1f, 0.75f, 0.7f) : Colors.White,
+            Visible = false,
+        };
+        AddChild(_nameTag);
+    }
+
+    public void SetHovered(bool hovered)
+    {
+        if (_nameTag is not null)
+            _nameTag.Visible = hovered && !IsDead;
+        Sprite.Modulate = hovered && !IsDead ? new Color(1.2f, 1.2f, 1.2f) : Colors.White;
     }
 
     public void Respawn(Vector3 position)
@@ -120,6 +146,7 @@ public partial class Monster : Actor
     private void OnDied()
     {
         Mover.Stop();
+        SetHovered(false);
         CollisionLayer = 0; // no longer clickable
         SetPhysicsProcess(false);
         _fade?.Kill();
