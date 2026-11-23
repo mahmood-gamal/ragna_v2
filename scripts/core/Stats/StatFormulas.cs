@@ -36,7 +36,7 @@ public sealed class DefaultStatFormulas : IStatFormulas
         int flee = level + s.Agi + bonus.Flee;
         float crit = Math.Clamp(0.01f + s.Luk * 0.003f + bonus.CritChance, 0f, 1f);
 
-        float speedPercent = s.Agi * 0.4f + s.Dex * 0.1f + bonus.AttackDelayPercent;
+        float speedPercent = s.Agi * 1.0f + s.Dex * 0.25f + bonus.AttackDelayPercent;
         float delay = MathF.Max(MinAttackDelay, baseAttackDelay * (1f - speedPercent / 100f));
 
         int hpRegen = Math.Max(1, maxHp / 200 + s.Vit / 5);

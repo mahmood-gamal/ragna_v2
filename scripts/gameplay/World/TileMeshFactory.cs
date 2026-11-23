@@ -4,37 +4,58 @@ namespace Game.Gameplay.World;
 
 /// <summary>
 /// Builds the low-poly tile meshes. Every mesh is centered in a 1 × 0.5 × 1 cell (GridMap centers items in cells).
-/// Surface 0 is the walkable top, surface 1 the sides and bottom, so each can take its own material.
+/// Surface 0 is the walkable top, surface 1 the sides and bottom, so each can take its own material
+/// (a <see cref="Fill"/> block has only the sides surface).
 /// </summary>
 public static class TileMeshFactory
 {
     private const float H = 0.5f;   // half width
     private const float HY = 0.25f; // half height
 
+    /// <summary>
+    /// Side walls stop this far below the top face. Every cell has all its walls, and a wall's top edge lying
+    /// exactly in the neighbor's top plane z-fights with it, which drew 1-pixel lines along tile rows.
+    /// </summary>
+    private const float SideDrop = 0.004f;
+
+    /// <summary>Top faces overhang their walls by this much, which hides the <see cref="SideDrop"/> gap from the 45� camera.</summary>
+    private const float T = H + 0.005f;
+
     /// <summary>Water surface sits this far below the top of its cell.</summary>
     public const float WaterSurfaceDrop = 0.1f;
 
-    public static ArrayMesh Block(Material top, Material sides) => Box(HY, top, sides);
+    public static ArrayMesh Block(Material top, Material sides) => Box(HY, top, sides, T, HY - SideDrop);
 
-    public static ArrayMesh WaterSurface(Material material) => Box(HY - WaterSurfaceDrop, material, material);
+    /// <summary>A buried block: full-height walls and a bottom, no top (the cell above covers it).</summary>
+    public static ArrayMesh Fill(Material sides)
+    {
+        var mesh = new ArrayMesh();
+        var st = Begin();
+        AddWalls(st, -HY, HY);
+        Commit(st, mesh, sides);
+        return mesh;
+    }
+
+    /// <summary>A water-filled cell. No top overlap: overlapping transparent faces would draw darker seams.</summary>
+    public static ArrayMesh WaterBlock(Material material) => Box(HY, material, material, H, HY);
+
+    public static ArrayMesh WaterSurface(Material material) => Box(HY - WaterSurfaceDrop, material, material, H, HY - WaterSurfaceDrop);
 
     /// <summary>A ramp rising from the +Z edge (low) to the -Z edge (high), i.e. its high edge faces north.</summary>
     public static ArrayMesh Ramp(Material top, Material sides)
     {
-        var lowFront = new[] { new Vector3(-H, -HY, H), new Vector3(H, -HY, H) };
-        var highBack = new[] { new Vector3(-H, HY, -H), new Vector3(H, HY, -H) };
-
         var mesh = new ArrayMesh();
         var st = Begin();
-        Quad(st, lowFront[0], lowFront[1], highBack[1], highBack[0], new Vector3(0, 1, 1));
+        Quad(st, new(-T, -HY, T), new(T, -HY, T), new(T, HY, -T), new(-T, HY, -T), new Vector3(0, 1, 1));
         Commit(st, mesh, top);
 
         st = Begin();
+        const float wallTop = HY - SideDrop;
         // back wall (north)
-        Quad(st, new(-H, -HY, -H), new(H, -HY, -H), highBack[1], highBack[0], Vector3.Forward);
+        Quad(st, new(-H, -HY, -H), new(H, -HY, -H), new(H, wallTop, -H), new(-H, wallTop, -H), Vector3.Forward);
         // side triangles
-        Tri(st, new(-H, -HY, H), new(-H, -HY, -H), new(-H, HY, -H), Vector3.Left);
-        Tri(st, new(H, -HY, H), new(H, -HY, -H), new(H, HY, -H), Vector3.Right);
+        Tri(st, new(-H, -HY, H), new(-H, -HY, -H), new(-H, wallTop, -H), Vector3.Left);
+        Tri(st, new(H, -HY, H), new(H, -HY, -H), new(H, wallTop, -H), Vector3.Right);
         // bottom
         Quad(st, new(-H, -HY, -H), new(H, -HY, -H), new(H, -HY, H), new(-H, -HY, H), Vector3.Down);
         Commit(st, mesh, sides);
@@ -54,23 +75,30 @@ public static class TileMeshFactory
 
     public static BoxShape3D BlockShape() => new() { Size = new Vector3(1f, 0.5f, 1f) };
 
-    private static ArrayMesh Box(float topY, Material top, Material sides)
+    private static ArrayMesh Box(float topY, Material top, Material sides, float topHalf, float wallTop)
     {
         var mesh = new ArrayMesh();
         float b = -HY;
 
         var st = Begin();
-        Quad(st, new(-H, topY, -H), new(H, topY, -H), new(H, topY, H), new(-H, topY, H), Vector3.Up);
+        float t = topHalf;
+        Quad(st, new(-t, topY, -t), new(t, topY, -t), new(t, topY, t), new(-t, topY, t), Vector3.Up);
         Commit(st, mesh, top);
 
         st = Begin();
-        Quad(st, new(-H, b, H), new(H, b, H), new(H, topY, H), new(-H, topY, H), Vector3.Back);
-        Quad(st, new(H, b, -H), new(-H, b, -H), new(-H, topY, -H), new(H, topY, -H), Vector3.Forward);
-        Quad(st, new(H, b, H), new(H, b, -H), new(H, topY, -H), new(H, topY, H), Vector3.Right);
-        Quad(st, new(-H, b, -H), new(-H, b, H), new(-H, topY, H), new(-H, topY, -H), Vector3.Left);
-        Quad(st, new(-H, b, -H), new(H, b, -H), new(H, b, H), new(-H, b, H), Vector3.Down);
+        AddWalls(st, b, wallTop);
         Commit(st, mesh, sides);
         return mesh;
+    }
+
+    /// <summary>Four walls from <paramref name="b"/> up to <paramref name="w"/>, plus the bottom.</summary>
+    private static void AddWalls(SurfaceTool st, float b, float w)
+    {
+        Quad(st, new(-H, b, H), new(H, b, H), new(H, w, H), new(-H, w, H), Vector3.Back);
+        Quad(st, new(H, b, -H), new(-H, b, -H), new(-H, w, -H), new(H, w, -H), Vector3.Forward);
+        Quad(st, new(H, b, H), new(H, b, -H), new(H, w, -H), new(H, w, H), Vector3.Right);
+        Quad(st, new(-H, b, -H), new(-H, b, H), new(-H, w, H), new(-H, w, -H), Vector3.Left);
+        Quad(st, new(-H, b, -H), new(H, b, -H), new(H, b, H), new(-H, b, H), Vector3.Down);
     }
 
     private static SurfaceTool Begin()
@@ -115,8 +143,8 @@ public static class TileMeshFactory
     /// <summary>Planar UVs: tops map X/Z across the full texture; sides map one cell's height to half the texture.</summary>
     private static Vector2 Uv(Vector3 v, Vector3 normal)
     {
-        if (Mathf.Abs(normal.Y) > 0.5f)
-            return new Vector2(v.X + H, v.Z + H);
+        if (Mathf.Abs(normal.Y) > 0.5f) // clamped so the overlap doesn't wrap to the far edge of the texture
+            return new Vector2(Mathf.Clamp(v.X + H, 0f, 1f), Mathf.Clamp(v.Z + H, 0f, 1f));
         float u = Mathf.Abs(normal.X) > Mathf.Abs(normal.Z) ? v.Z + H : v.X + H;
         return new Vector2(u, HY - v.Y);
     }

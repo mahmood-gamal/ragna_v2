@@ -57,7 +57,7 @@ public sealed class TileLibrary : IDisposable
             if (tile.Kind == TileKind.Water)
             {
                 var water = WaterMaterial(tile);
-                Add(tile, CellShape.WaterBlock, TileMeshFactory.Block(water, water), TileMeshFactory.BlockShape());
+                Add(tile, CellShape.WaterBlock, TileMeshFactory.WaterBlock(water), TileMeshFactory.BlockShape());
                 Add(tile, CellShape.WaterSurface, TileMeshFactory.WaterSurface(water), TileMeshFactory.BlockShape());
             }
             else
@@ -66,6 +66,7 @@ public sealed class TileLibrary : IDisposable
                 var sides = GroundMaterial(tile.SideColor, tile.SideTexture, seed: tile.Code * 31 + 7);
                 Add(tile, CellShape.Block, TileMeshFactory.Block(top, sides), TileMeshFactory.BlockShape());
                 Add(tile, CellShape.Ramp, TileMeshFactory.Ramp(top, sides), TileMeshFactory.RampShape());
+                Add(tile, CellShape.Fill, TileMeshFactory.Fill(sides), TileMeshFactory.BlockShape());
             }
         }
 

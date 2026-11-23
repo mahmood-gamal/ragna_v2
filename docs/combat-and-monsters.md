@@ -16,7 +16,7 @@ Combat only reads `DerivedStats`. Equipment, job classes, skills and buffs plug 
 | DEF | `VIT/2` |
 | HIT / FLEE | `level + DEX` / `level + AGI` |
 | Crit | `1% + 0.3%·LUK` |
-| Attack delay | `baseAttackDelay · (1 − (0.4·AGI + 0.1·DEX)/100)`, min 0.25 s |
+| Attack delay | `baseAttackDelay · (1 − (AGI + 0.25·DEX)/100)`, min 0.25 s |
 | Regen (every 6 s) | HP `maxHp/200 + VIT/5` (≥ 1), SP `1 + maxSp/100 + INT/6` |
 
 Basic attack (`CombatCalculator`): critical → always lands, ignores DEF, ×1.4. Otherwise hit chance is

@@ -1,7 +1,7 @@
 namespace Game.Core.Stats;
 
 /// <summary>EXP needed per level: <c>round(Base × Growth^(level-1))</c> to go from level to level+1.</summary>
-public sealed record ExpCurve(int Base = 12, float Growth = 1.3f, int MaxLevel = 99)
+public sealed record ExpCurve(int Base = 15, float Growth = 1.35f, int MaxLevel = 99)
 {
     public long ToNextLevel(int level) =>
         level >= MaxLevel ? long.MaxValue : (long)MathF.Round(Base * MathF.Pow(Growth, level - 1));

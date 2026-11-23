@@ -9,14 +9,14 @@ public class MapLayoutTests
         MapParser.Parse(TestData.MapJson(rows), TestData.Tiles);
 
     [Fact]
-    public void Build_StacksBlocksUpToTheSurface()
+    public void Build_StacksFillUnderATopBlock()
     {
         var cells = MapLayout.Build(Map("""["g3"]"""));
 
         Assert.Equal(
         [
-            new LayoutCell(0, 0, 0, 'g', CellShape.Block, 0),
-            new LayoutCell(0, 1, 0, 'g', CellShape.Block, 0),
+            new LayoutCell(0, 0, 0, 'g', CellShape.Fill, 0),
+            new LayoutCell(0, 1, 0, 'g', CellShape.Fill, 0),
             new LayoutCell(0, 2, 0, 'g', CellShape.Block, 0),
         ], cells);
     }
@@ -32,7 +32,7 @@ public class MapLayoutTests
 
         Assert.Equal(
         [
-            new LayoutCell(0, 0, 0, 'g', CellShape.Block, 0),
+            new LayoutCell(0, 0, 0, 'g', CellShape.Fill, 0),
             new LayoutCell(0, 1, 0, 'g', CellShape.Ramp, quarterTurns),
         ], cells);
     }

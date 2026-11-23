@@ -4,8 +4,10 @@ namespace Game.Core.Map;
 
 public enum CellShape
 {
-    /// <summary>A full ground block (one level tall).</summary>
+    /// <summary>A full ground block (one level tall) at the top of its column.</summary>
     Block,
+    /// <summary>A ground block buried under another one. Its top is never seen, so it has none.</summary>
+    Fill,
     /// <summary>A ground ramp rising one level toward its facing direction.</summary>
     Ramp,
     /// <summary>A full water block below the surface.</summary>
@@ -52,7 +54,7 @@ public static class MapLayout
                 }
 
                 for (int y = 0; y < top; y++)
-                    cells.Add(new LayoutCell(x, y, z, cell.TileCode, CellShape.Block, 0));
+                    cells.Add(new LayoutCell(x, y, z, cell.TileCode, CellShape.Fill, 0));
 
                 cells.Add(cell.IsSlope
                     ? new LayoutCell(x, top, z, cell.TileCode, CellShape.Ramp, QuarterTurns(cell.Slope))
