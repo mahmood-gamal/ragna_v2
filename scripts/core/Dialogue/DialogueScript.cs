@@ -48,6 +48,8 @@ public sealed record WaitCommand(float Seconds) : DialogueCommand;
 public sealed record LabelCommand(string Name) : DialogueCommand;
 public sealed record GotoCommand(string Label) : DialogueCommand;
 public sealed record EndCommand : DialogueCommand;
+/// <summary>Ends the scene and opens a shop (data/shops/{Shop}.json).</summary>
+public sealed record ShopCommand(string Shop) : DialogueCommand;
 
 /// <param name="Goto">Label to continue at; null continues after the choice.</param>
 /// <param name="SetFlag">Flag set to true when picked.</param>
@@ -81,6 +83,9 @@ public sealed class DialogueScript
         ChoiceCommand ch => ch.Options.Where(o => o.Goto is not null).Select(o => o.Goto!),
         _ => Array.Empty<string>(),
     });
+
+    /// <summary>Every shop id opened by the script.</summary>
+    public IEnumerable<string> ReferencedShops() => Commands.OfType<ShopCommand>().Select(s => s.Shop);
 
     /// <summary>Every character id mentioned by any command.</summary>
     public IEnumerable<string> ReferencedCharacters() => Commands.SelectMany(c => c switch

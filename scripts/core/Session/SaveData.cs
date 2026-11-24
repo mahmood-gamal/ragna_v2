@@ -13,9 +13,12 @@ public sealed record SaveData(
     string Map,
     PlayerSave Player,
     IReadOnlyList<InventorySlotSave> Inventory,
-    IReadOnlyDictionary<string, bool> Flags)
+    IReadOnlyDictionary<string, bool> Flags,
+    int Zeny = 0,
+    IReadOnlyDictionary<string, string>? Equipment = null)
 {
-    public const int CurrentVersion = 1;
+    /// <summary>2: zeny and equipment (version 1 saves load with none).</summary>
+    public const int CurrentVersion = 2;
 }
 
 public sealed record PlayerSave(
@@ -70,6 +73,8 @@ public static class SaveSerializer
         {
             Inventory = data.Inventory ?? [],
             Flags = data.Flags ?? new Dictionary<string, bool>(),
+            Zeny = Math.Max(0, data.Zeny),
+            Equipment = data.Equipment ?? new Dictionary<string, string>(),
         };
     }
 }

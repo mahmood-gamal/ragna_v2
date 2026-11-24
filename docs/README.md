@@ -5,7 +5,7 @@
 | [map-format.md](map-format.md) | Terrain tiles, map rows, heights and ramps |
 | [sprite-format.md](sprite-format.md) | 8-direction sprite sheet layout, anchor, placeholder generator |
 | [combat-and-monsters.md](combat-and-monsters.md) | Stat formulas, combat, progression, monster data and AI |
-| [items-and-saves.md](items-and-saves.md) | Items, drops, inventory, HUD, save file |
+| [items-and-saves.md](items-and-saves.md) | Items, equipment, zeny, drops, shops, inventory, HUD, save file |
 | [dialogue-format.md](dialogue-format.md) | Dialogue scripts, NPCs, story triggers, portrait spec |
 
 ## Layout
@@ -18,8 +18,8 @@
 ## Controls
 
 Left click: move, attack a monster, pick up an item or talk to an NPC (hold to keep walking toward the cursor) ·
-Q / E: rotate camera · Wheel: zoom · I: inventory · C: character / stat points · F5 / F9: save / load ·
-In dialogue: click or Enter, hold Ctrl to skip, L for the log.
+Q / E: rotate camera · Wheel: zoom · I: inventory · U: equipment · C: character / stat points · F5 / F9: save / load ·
+In dialogue: click or Enter, hold Ctrl to skip, L for the log. In a shop: Esc closes.
 
 ## Checks
 

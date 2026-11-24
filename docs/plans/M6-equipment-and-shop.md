@@ -1,4 +1,8 @@
-# M6 plan: equipment, zeny and a shop NPC (draft, awaiting approval)
+# M6 plan: equipment, zeny and a shop NPC (approved 2026-11-23, built 2026-11-24)
+
+Built as planned. Deviations: the shop window pauses the world (the plan said it wouldn't); the `shop`
+command ends the conversation rather than resuming it afterwards; equipment uses one `"equipment"` bonus
+source instead of one per slot. The final formats are in `docs/items-and-saves.md`.
 
 ## Goal
 

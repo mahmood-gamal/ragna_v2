@@ -6,9 +6,16 @@ namespace Game.Gameplay.Items;
 /// <summary>Parent for dropped items; scatters each drop a little around the drop point.</summary>
 public partial class GroundItems : Node3D
 {
-    public void Drop(ItemDefinition item, int count, Vector3 position)
+    public void Drop(ItemDefinition item, int count, Vector3 position) => Place(GroundItem.Create(item, count), position);
+
+    public void DropZeny(int amount, Vector3 position)
     {
-        var node = GroundItem.Create(item, count);
+        if (amount > 0)
+            Place(GroundItem.CreateZeny(amount), position);
+    }
+
+    private void Place(GroundItem node, Vector3 position)
+    {
         AddChild(node);
         float angle = (float)GD.RandRange(0, Mathf.Tau);
         float radius = (float)GD.RandRange(0.2, 0.6);

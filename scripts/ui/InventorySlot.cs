@@ -3,10 +3,14 @@ using Godot;
 
 namespace Game.Ui;
 
-/// <summary>One inventory cell. Uses Godot's built-in GUI drag and drop.</summary>
+/// <summary>
+/// One inventory cell. Uses Godot's built-in GUI drag and drop: dragging a bag slot carries its index (int);
+/// dragging from the equipment window carries "equip:{Slot}", and dropping that here takes the item off into this cell.
+/// </summary>
 public partial class InventorySlot : PanelContainer
 {
-    private const int CellSize = 40;
+    public const int CellSize = 40;
+    public const string EquipDragPrefix = "equip:";
 
     private readonly int _index;
     private readonly InventoryWindow _owner;
@@ -46,12 +50,12 @@ public partial class InventorySlot : PanelContainer
         AddChild(_count);
     }
 
-    public void Show(ItemDefinition? item, int count)
+    public void Show(ItemDefinition? item, int count, int playerLevel)
     {
         _item = item;
         _icon.Texture = item is not null && ResourceLoader.Exists(item.Icon) ? GD.Load<Texture2D>(item.Icon) : null;
         _count.Text = item is not null && count > 1 ? count.ToString() : "";
-        TooltipText = item is null ? "" : $"{item.Name}\n{item.Description}" + (item.IsUsable ? "\n(double-click to use)" : "");
+        TooltipText = item is null ? "" : ItemText.Tooltip(item, playerLevel, ItemText.BagHint(item));
     }
 
     public override void _GuiInput(InputEvent @event)
@@ -69,18 +73,28 @@ public partial class InventorySlot : PanelContainer
     {
         if (_item is null)
             return default;
-        SetDragPreview(new TextureRect
-        {
-            Texture = _icon.Texture,
-            Size = new Vector2(CellSize, CellSize),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            TextureFilter = TextureFilterEnum.Nearest,
-            Modulate = new Color(1, 1, 1, 0.8f),
-        });
+        SetDragPreview(DragPreview(_icon.Texture));
         return _index;
     }
 
-    public override bool _CanDropData(Vector2 atPosition, Variant data) => data.VariantType == Variant.Type.Int;
+    public override bool _CanDropData(Vector2 atPosition, Variant data) =>
+        data.VariantType == Variant.Type.Int
+        || (data.VariantType == Variant.Type.String && data.AsString().StartsWith(EquipDragPrefix));
 
-    public override void _DropData(Vector2 atPosition, Variant data) => _owner.MoveSlot(data.AsInt32(), _index);
+    public override void _DropData(Vector2 atPosition, Variant data)
+    {
+        if (data.VariantType == Variant.Type.Int)
+            _owner.MoveSlot(data.AsInt32(), _index);
+        else if (Enum.TryParse<EquipSlot>(data.AsString()[EquipDragPrefix.Length..], out var slot))
+            _owner.UnequipInto(slot, _index);
+    }
+
+    public static TextureRect DragPreview(Texture2D? texture) => new()
+    {
+        Texture = texture,
+        Size = new Vector2(CellSize, CellSize),
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        TextureFilter = TextureFilterEnum.Nearest,
+        Modulate = new Color(1, 1, 1, 0.8f),
+    };
 }

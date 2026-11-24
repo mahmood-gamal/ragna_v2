@@ -17,6 +17,8 @@ public sealed record ChoiceEvent(IReadOnlyList<string> Options) : DialogueEvent;
 public sealed record BackgroundEvent(BackgroundMode Mode, string? Image) : DialogueEvent;
 public sealed record WaitEvent(float Seconds) : DialogueEvent;
 public sealed record EndEvent : DialogueEvent;
+/// <summary>The scene is over; the presenter closes it and opens this shop. <see cref="DialogueRunner.Next"/> returns <see cref="EndEvent"/> afterwards.</summary>
+public sealed record ShopEvent(string Shop) : DialogueEvent;
 
 public sealed record StageActor(string CharacterId, Expression Expression, bool Flip);
 
@@ -80,6 +82,9 @@ public sealed class DialogueRunner
                     continue;
                 case EndCommand:
                     return Finish();
+                case ShopCommand shop:
+                    Finish();
+                    return new ShopEvent(shop.Shop);
 
                 case EnterCommand e:
                     return Enter(e);

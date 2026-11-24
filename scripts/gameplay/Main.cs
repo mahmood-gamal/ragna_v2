@@ -31,6 +31,7 @@ public partial class Main : Node3D
     [Export(PropertyHint.File, "*.json")] public string PlayerPath { get; set; } = "res://data/player/player.json";
     [Export(PropertyHint.File, "*.json")] public string ItemCatalogPath { get; set; } = "res://data/items/items.json";
     [Export(PropertyHint.File, "*.json")] public string CharacterCatalogPath { get; set; } = "res://data/dialogue/characters.json";
+    [Export(PropertyHint.Dir)] public string ShopFolder { get; set; } = "res://data/shops";
 
     private readonly IRandomSource _rng = new SystemRandomSource();
     private NavigationRegion3D _navRegion = null!;
@@ -110,6 +111,7 @@ public partial class Main : Node3D
         _dialogue.Started += () => _hud.Visible = false;
         _dialogue.Finished += () => _hud.Visible = true;
         _player.TalkRequested += OnTalkRequested;
+        _dialogue.ShopRequested += OpenShop;
         try
         {
             SpawnNpcsAndTriggers();
@@ -179,6 +181,7 @@ public partial class Main : Node3D
         if (monster.Killer != _player)
             return;
         Log.Add($"You defeated {monster.DisplayName}.", MessageKind.Combat);
+        _groundItems.DropZeny(Loot.RollZeny(monster.Definition.Zeny, _rng), monster.GlobalPosition);
         foreach (var drop in Loot.Roll(monster.Definition.Drops, _rng))
         {
             if (_items.TryGet(drop.ItemId, out var item))
@@ -224,6 +227,22 @@ public partial class Main : Node3D
             if (IsInstanceValid(npc)) npc.ResetFacing();
         }
         _dialogue.Finished += ResetFacingOnce;
+    }
+
+    /// <summary>A dialogue's <c>shop</c> command: data/shops/{id}.json opens in the shop window.</summary>
+    private void OpenShop(string shopId)
+    {
+        ShopDefinition shop;
+        try
+        {
+            shop = ShopDefinition.Parse(ResFile.ReadText($"{ShopFolder}/{shopId}.json"), _items);
+        }
+        catch (Exception ex) when (ex is FormatException or System.IO.IOException)
+        {
+            GD.PushError($"Can't open shop '{shopId}': {ex.Message}");
+            return;
+        }
+        _hud.OpenShop(shop);
     }
 
     private void OnTriggerEntered(StoryTrigger trigger)

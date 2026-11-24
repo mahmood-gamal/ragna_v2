@@ -12,6 +12,7 @@ var styles = new (string Id, string Kind, int W, int H, Rgba Main, Rgba Accent)[
     ("jelly",    "blob",     48, 48, new(96, 190, 92), new(200, 255, 190)),
     ("shroomling","mushroom",48, 56, new(196, 64, 56), new(236, 220, 190)),
     ("elder",    "elder",    48, 64, new(78, 128, 86), new(226, 190, 150)),
+    ("merchant", "merchant", 48, 64, new(196, 120, 48), new(214, 170, 126)),
 };
 
 string[] anims = ["idle", "walk", "attack"];
@@ -31,6 +32,7 @@ foreach (var s in styles)
         {
             case "humanoid": Draw.Humanoid(c, p, s.Main, s.Accent); break;
             case "elder": Draw.Humanoid(c, p, s.Main, s.Accent, hair: new Rgba(232, 232, 236), armed: false, beard: true); break;
+            case "merchant": Draw.Humanoid(c, p, s.Main, s.Accent, hair: new Rgba(40, 34, 30), armed: false); break;
             case "blob": Draw.Blob(c, p, s.Main, s.Accent); break;
             default: Draw.Mushroom(c, p, s.Main, s.Accent); break;
         }
@@ -67,6 +69,61 @@ var icons = new (string Id, Action<Canvas> Paint)[]
             c.Ellipse(x, y, 2.2f, 1.8f, new Rgba(236, 220, 190));
         c.Rect(13, 23, 6, 4, new Rgba(236, 220, 190));
     }),
+    ("knife", c =>
+    {
+        c.Line(9, 23, 22, 8, new Rgba(214, 220, 232), 3);        // blade
+        c.Line(11, 21, 21, 10, new Rgba(250, 252, 255), 1);      // edge glint
+        c.Line(6, 22, 12, 28, new Rgba(120, 90, 60), 2);         // guard
+        c.Line(5, 27, 9, 23, new Rgba(92, 60, 36), 3);           // grip
+    }),
+    ("club", c =>
+    {
+        c.Line(7, 26, 18, 13, new Rgba(120, 82, 48), 3);         // handle
+        c.Ellipse(21, 10, 6, 6, new Rgba(146, 100, 58), new Rgba(108, 72, 40));
+        c.Ellipse(19, 8, 1.5f, 1.5f, new Rgba(186, 140, 92));
+    }),
+    ("wooden_buckler", c =>
+    {
+        c.Ellipse(16, 16, 12, 12, new Rgba(150, 104, 60), new Rgba(112, 76, 42));
+        c.Ellipse(16, 16, 9, 9, new Rgba(170, 122, 74), new Rgba(130, 90, 52));
+        c.Ellipse(16, 16, 3, 3, new Rgba(190, 196, 206));
+        c.Line(16, 5, 16, 27, new Rgba(120, 82, 46), 1);
+    }),
+    ("cotton_shirt", c =>
+    {
+        var cloth = new Rgba(232, 226, 206);
+        c.Rect(9, 9, 14, 17, cloth);
+        c.Rect(4, 9, 5, 9, cloth);
+        c.Rect(23, 9, 5, 9, cloth);
+        c.Rect(13, 8, 6, 3, new Rgba(196, 186, 160));            // collar
+        c.Rect(9, 22, 14, 4, new Rgba(206, 198, 174));           // hem shade
+    }),
+    ("leather_cap", c =>
+    {
+        c.Ellipse(16, 17, 11, 9, new Rgba(140, 92, 56), new Rgba(100, 64, 38));
+        c.Rect(4, 19, 24, 4, new Rgba(112, 72, 42));             // brim
+        c.Line(9, 13, 23, 13, new Rgba(172, 120, 80), 1);        // stitching
+    }),
+    ("clover_charm", c =>
+    {
+        c.Line(16, 4, 16, 9, new Rgba(170, 150, 90), 1);         // cord
+        var leaf = new Rgba(70, 170, 80);
+        var dark = new Rgba(46, 128, 58);
+        c.Ellipse(12, 14, 4.5f, 4.5f, leaf, dark);
+        c.Ellipse(20, 14, 4.5f, 4.5f, leaf, dark);
+        c.Ellipse(12, 21, 4.5f, 4.5f, leaf, dark);
+        c.Ellipse(20, 21, 4.5f, 4.5f, leaf, dark);
+        c.Ellipse(16, 17.5f, 2, 2, new Rgba(230, 210, 90));
+    }),
+    ("zeny", c =>
+    {
+        var gold = new Rgba(236, 196, 64);
+        var dark = new Rgba(186, 140, 36);
+        c.Ellipse(11, 22, 7, 4, gold, dark);
+        c.Ellipse(21, 23, 7, 4, gold, dark);
+        c.Ellipse(16, 17, 7, 4, gold, dark);
+        c.Ellipse(14, 16, 2, 1, new Rgba(255, 240, 170));
+    }),
 };
 foreach (var (id, paint) in icons)
 {
@@ -87,6 +144,7 @@ var cast = new (string Id, Rgba Cloth, Rgba Skin, Rgba Hair, bool Beard)[]
 {
     ("hero",  new(52, 96, 178), new(222, 186, 140), new(98, 60, 36), false),
     ("elder", new(78, 128, 86), new(226, 190, 150), new(232, 232, 236), true),
+    ("merchant", new(196, 120, 48), new(214, 170, 126), new(40, 34, 30), false),
 };
 foreach (var who in cast)
 foreach (var expr in expressions)

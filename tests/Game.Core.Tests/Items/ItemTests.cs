@@ -11,7 +11,7 @@ public class ItemTests
         { "items": [
           { "id": "potion", "name": "Red Potion", "type": "consumable", "maxStack": 5, "effect": { "healHp": 30 }, "icon": "res://p.png" },
           { "id": "goo", "name": "Goo", "type": "etc" },
-          { "id": "sword", "type": "equipment" }
+          { "id": "sword", "type": "equipment", "equip": { "slot": "weapon" } }
         ] }
         """);
 

@@ -3,7 +3,9 @@
   "spawn": { "x": 24, "z": 30 },
   "npcs": [
     { "id": "elder", "name": "Elder Maren", "sprite": "res://data/sprites/elder.json", "x": 22, "z": 32,
-      "dialogue": "res://data/dialogue/elder_intro.json", "facingDegrees": 160 }
+      "dialogue": "res://data/dialogue/elder_intro.json", "facingDegrees": 160 },
+    { "id": "merchant", "name": "Merchant Oda", "sprite": "res://data/sprites/merchant.json", "x": 25, "z": 34,
+      "dialogue": "res://data/dialogue/merchant.json", "facingDegrees": 200 }
   ],
   "triggers": [
     { "id": "hill_overlook", "x": 30, "z": 8, "radius": 1.6,

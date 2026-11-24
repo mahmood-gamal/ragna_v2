@@ -4,13 +4,18 @@ using Godot;
 
 namespace Game.Ui;
 
-/// <summary>Character window (toggle with C): base stats with "+" buttons for stat points, and derived stats.</summary>
+/// <summary>
+/// Character window (toggle with C): base stats with "+" buttons for stat points, bonuses from gear in a
+/// second color, and derived stats (which already include gear).
+/// </summary>
 public partial class StatsWindow : PanelContainer
 {
-    private readonly Dictionary<BaseStat, (Label Value, Label Cost, Button Plus)> _rows = new();
+    private readonly Dictionary<BaseStat, (Label Value, Label Bonus, Label Cost, Button Plus)> _rows = new();
+    private static readonly Color BonusColor = new(0.55f, 0.9f, 0.55f);
     private PlayerCharacter? _player;
     private Label _points = null!;
     private Label _derived = null!;
+    private Label _gear = null!;
 
     public override void _Ready()
     {
@@ -20,7 +25,7 @@ public partial class StatsWindow : PanelContainer
         AddChild(box);
         box.AddChild(new Label { Text = "Character" });
 
-        var grid = new GridContainer { Columns = 4 };
+        var grid = new GridContainer { Columns = 5 };
         grid.AddThemeConstantOverride("h_separation", 10);
         box.AddChild(grid);
         foreach (var stat in BaseStats.All)
@@ -28,6 +33,8 @@ public partial class StatsWindow : PanelContainer
             grid.AddChild(new Label { Text = stat.ToString().ToUpperInvariant(), CustomMinimumSize = new Vector2(40, 0) });
             var value = new Label { CustomMinimumSize = new Vector2(28, 0), HorizontalAlignment = HorizontalAlignment.Right };
             grid.AddChild(value);
+            var bonus = new Label { Modulate = BonusColor, CustomMinimumSize = new Vector2(26, 0) };
+            grid.AddChild(bonus);
             var plus = new Button { Text = "+", CustomMinimumSize = new Vector2(24, 22), FocusMode = FocusModeEnum.None };
             var s = stat;
             plus.Pressed += () => _player?.TryRaiseStat(s);
@@ -35,7 +42,7 @@ public partial class StatsWindow : PanelContainer
             var cost = new Label { Modulate = UiTheme.MutedText };
             cost.AddThemeFontSizeOverride("font_size", 11);
             grid.AddChild(cost);
-            _rows[stat] = (value, cost, plus);
+            _rows[stat] = (value, bonus, cost, plus);
         }
 
         _points = new Label { Modulate = UiTheme.ExpColor };
@@ -44,6 +51,9 @@ public partial class StatsWindow : PanelContainer
         _derived = new Label();
         _derived.AddThemeFontSizeOverride("font_size", 13);
         box.AddChild(_derived);
+        _gear = new Label { Modulate = BonusColor, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(240, 0) };
+        _gear.AddThemeFontSizeOverride("font_size", 11);
+        box.AddChild(_gear);
     }
 
     public void Bind(PlayerCharacter player)
@@ -70,9 +80,12 @@ public partial class StatsWindow : PanelContainer
         if (_player is null) return;
         var stats = _player.Combatant.Stats;
         int points = _player.Progression.StatPoints;
+        var gear = _player.Equipment.TotalBonus;
         foreach (var (stat, row) in _rows)
         {
             int value = stats.Base[stat];
+            int extra = gear.Base[stat];
+            row.Bonus.Text = extra == 0 ? "" : extra > 0 ? $"+{extra}" : extra.ToString();
             int cost = Progression.RaiseCost(value);
             row.Value.Text = value.ToString();
             row.Cost.Text = value >= Progression.MaxBaseStat ? "max" : $"({cost})";
@@ -86,5 +99,7 @@ public partial class StatsWindow : PanelContainer
             $"HIT  {d.Hit}            FLEE  {d.Flee}\n" +
             $"CRIT {d.CritChance * 100f:0.#}%        ASPD {d.AttacksPerSecond:0.00}/s\n" +
             $"Max HP {d.MaxHp}      Max SP {d.MaxSp}";
+        var gearText = ItemText.Bonuses(gear with { Base = default });
+        _gear.Text = gearText.Length > 0 ? $"From gear: {gearText}" : "";
     }
 }

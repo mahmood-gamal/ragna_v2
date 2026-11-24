@@ -20,7 +20,8 @@ public sealed record MonsterDefinition(
     float RespawnSeconds,
     float CollisionRadius,
     float CollisionHeight,
-    IReadOnlyList<DropEntry> Drops)
+    IReadOnlyList<DropEntry> Drops,
+    ZenyDrop? Zeny = null)
 {
     public StatSheet CreateStatSheet() => new(Level, BaseStats, BaseAttackDelay) { Overrides = Overrides };
 
@@ -29,6 +30,9 @@ public sealed record MonsterDefinition(
         var f = DefinitionJson.Deserialize<MonsterFile>(json, "Monster");
         if (string.IsNullOrWhiteSpace(f.Id)) throw new FormatException("Monster needs an id.");
         if (string.IsNullOrWhiteSpace(f.Sprite)) throw new FormatException($"Monster '{f.Id}' needs a sprite.");
+
+        if (f.Zeny is { } z && (z.Min < 0 || z.Max < z.Min || z.Chance is < 0 or > 1))
+            throw new FormatException($"Monster '{f.Id}': zeny needs 0 <= min <= max and a chance of 0-1.");
 
         int[]? atk = f.Atk;
         if (atk is not null && (atk.Length != 2 || atk[0] > atk[1] || atk[0] < 0))
@@ -49,17 +53,22 @@ public sealed record MonsterDefinition(
             f.RespawnSeconds is >= 0 ? f.RespawnSeconds.Value : 10f,
             f.CollisionRadius is > 0 ? f.CollisionRadius.Value : 0.35f,
             f.CollisionHeight is > 0 ? f.CollisionHeight.Value : 1f,
-            f.Drops ?? []);
+            f.Drops ?? [],
+            f.Zeny);
     }
 
     private sealed record MonsterFile(
         string? Id, string? Name, string? Sprite, int Level, StatsJson? BaseStats, float? BaseAttackDelay,
         int? MaxHp, int[]? Atk, int? Def, float? MoveSpeed, float? AttackRange, MonsterBehavior? Behavior,
-        int ExpReward, float? RespawnSeconds, float? CollisionRadius, float? CollisionHeight, List<DropEntry>? Drops);
+        int ExpReward, float? RespawnSeconds, float? CollisionRadius, float? CollisionHeight, List<DropEntry>? Drops,
+        ZenyDrop? Zeny);
 }
 
 /// <summary>An item a monster may drop. Chance is 0–1. Used from M4.</summary>
 public sealed record DropEntry(string Item, float Chance, int Min = 1, int Max = 1);
+
+/// <summary>Zeny a monster may drop as a pile on the ground: a random amount in [Min, Max] with the given chance.</summary>
+public sealed record ZenyDrop(int Min, int Max, float Chance = 1f);
 
 /// <summary>The player's starting setup, loaded from data/player/player.json.</summary>
 public sealed record PlayerDefinition(
@@ -96,6 +105,7 @@ internal sealed record StatsJson(int Str = 1, int Agi = 1, int Vit = 1, int Int 
 
 internal static class DefinitionJson
 {
+    // Also used by item and shop files.
     public static T Deserialize<T>(string json, string what) where T : class
     {
         try

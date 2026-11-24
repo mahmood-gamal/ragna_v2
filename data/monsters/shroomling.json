@@ -16,5 +16,6 @@
   "respawnSeconds": 12,
   "collisionRadius": 0.4,
   "collisionHeight": 1.0,
-  "drops": [ { "item": "mushroom_cap", "chance": 0.6 }, { "item": "red_potion", "chance": 0.25 } ]
+  "drops": [ { "item": "mushroom_cap", "chance": 0.6 }, { "item": "red_potion", "chance": 0.25 }, { "item": "leather_cap", "chance": 0.04 } ],
+  "zeny": { "min": 8, "max": 18, "chance": 0.9 }
 }

@@ -1,3 +1,4 @@
+using Game.Core.Items;
 using Game.Core.Session;
 using Game.Gameplay.Actors;
 using Godot;
@@ -6,19 +7,23 @@ namespace Game.Ui;
 
 /// <summary>
 /// The game HUD on its own CanvasLayer, built in code: status (top-left), message log (bottom-left),
-/// inventory and character windows (toggled), and a key hint line (bottom-right).
+/// inventory, equipment and character windows (toggled), the shop window, and a key hint line (bottom-right).
 /// The full-screen root ignores the mouse so clicks between panels reach the world.
 /// </summary>
 public partial class Hud : CanvasLayer
 {
     public const string ToggleInventoryAction = "toggle_inventory";
     public const string ToggleStatsAction = "toggle_stats";
+    public const string ToggleEquipmentAction = "toggle_equipment";
 
     private Control _root = null!;
     private StatusPanel _status = null!;
     private MessageLogPanel _log = null!;
     private InventoryWindow _inventory = null!;
     private StatsWindow _stats = null!;
+    private EquipmentWindow _equipment = null!;
+    private ShopWindow _shop = null!;
+    private PlayerCharacter? _player;
 
     public override void _Ready()
     {
@@ -31,16 +36,21 @@ public partial class Hud : CanvasLayer
         _log = Place(new MessageLogPanel(), Control.LayoutPreset.BottomLeft, new Vector2(10, -10));
         _inventory = Place(new InventoryWindow { Visible = false }, Control.LayoutPreset.TopRight, new Vector2(-10, 10));
         _stats = Place(new StatsWindow { Visible = false }, Control.LayoutPreset.TopLeft, new Vector2(10, 130));
+        _equipment = Place(new EquipmentWindow { Visible = false }, Control.LayoutPreset.TopRight, new Vector2(-10, 290));
 
         var hint = new Label
         {
-            Text = "Click: move / attack / pick up    Q/E: rotate    Wheel: zoom    I: items    C: stats    F5: save    F9: load",
+            Text = "Click: move / attack / pick up    Q/E: rotate    Wheel: zoom    I: items    U: equip    C: stats    F5: save    F9: load",
             Modulate = new Color(1, 1, 1, 0.6f),
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         hint.AddThemeFontSizeOverride("font_size", 12);
         hint.AddThemeConstantOverride("outline_size", 4);
         Place(hint, Control.LayoutPreset.BottomRight, new Vector2(-10, -8));
+
+        _shop = new ShopWindow();
+        _root.AddChild(_shop);
+        _shop.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
     }
 
     public void Bind(PlayerCharacter player, MessageLog log)
@@ -49,6 +59,17 @@ public partial class Hud : CanvasLayer
         _log.Bind(log);
         _inventory.Bind(player);
         _stats.Bind(player);
+        _equipment.Bind(player);
+        _player = player;
+    }
+
+    public bool ShopOpen => _shop.IsOpen;
+
+    /// <summary>Opens the Buy/Sell window (it pauses the world until closed).</summary>
+    public void OpenShop(ShopDefinition shop)
+    {
+        if (_player is null) return;
+        _shop.Open(_player, shop);
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -57,6 +78,8 @@ public partial class Hud : CanvasLayer
             _inventory.Visible = !_inventory.Visible;
         else if (@event.IsActionPressed(ToggleStatsAction))
             _stats.Visible = !_stats.Visible;
+        else if (@event.IsActionPressed(ToggleEquipmentAction))
+            _equipment.Visible = !_equipment.Visible;
         else
             return;
         GetViewport().SetInputAsHandled();

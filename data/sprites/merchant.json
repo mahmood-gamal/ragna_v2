@@ -1,0 +1,14 @@
+{
+  // 8-direction sheet; layout in docs/sprite-format.md. Anchor = pixel that sits on the ground.
+  "texture": "res://assets/sprites/merchant/merchant.png",
+  "frameWidth": 48,
+  "frameHeight": 64,
+  "anchorX": 24,
+  "anchorY": 61,
+  "pixelSize": 0.026,
+  "animations": [
+    { "name": "idle",   "frames": 4, "fps": 4 },
+    { "name": "walk",   "frames": 8, "fps": 10 },
+    { "name": "attack", "frames": 6, "fps": 12, "loop": false }
+  ]
+}

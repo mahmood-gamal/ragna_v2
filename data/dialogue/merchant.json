@@ -1,0 +1,19 @@
+{
+  // Talking to Merchant Oda: a short greeting, then the shop opens.
+  "id": "merchant",
+  "commands": [
+    { "cmd": "background", "mode": "world" },
+    { "cmd": "enter", "character": "merchant", "slot": "right", "expression": "happy" },
+    { "cmd": "if_flag", "flag": "merchant_met", "goto": "again" },
+    { "cmd": "set_flag", "flag": "merchant_met" },
+    { "cmd": "say", "speaker": "merchant", "text": "A new face! I'm Oda. Potions, blades, a charm or two. Have a look." },
+    { "cmd": "say", "speaker": "merchant", "text": "And if those critters leave anything behind, I'll buy it off you." },
+    { "cmd": "goto", "label": "open" },
+
+    { "cmd": "label", "name": "again" },
+    { "cmd": "say", "speaker": "merchant", "text": "Back again? Let's see what you've got." },
+
+    { "cmd": "label", "name": "open" },
+    { "cmd": "shop", "shop": "village_merchant" }
+  ]
+}

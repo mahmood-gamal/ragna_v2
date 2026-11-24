@@ -26,14 +26,29 @@ public partial class GroundItem : Area3D, IHoverable
     private float _age;
     private float _bobPhase;
 
+    public const string ZenyIcon = "res://assets/items/zeny.png";
+
     public ItemDefinition Item { get; private set; } = null!;
+    /// <summary>Stack size, or the amount for a zeny pile.</summary>
     public int Count { get; private set; }
+    /// <summary>A pile of zeny rather than an item; <see cref="Item"/> is only a stand-in for the icon.</summary>
+    public bool IsZeny { get; private set; }
 
     public static GroundItem Create(ItemDefinition item, int count)
     {
         var node = new GroundItem { Item = item, Count = count, Name = $"Drop_{item.Id}" };
         return node;
     }
+
+    public static GroundItem CreateZeny(int amount) => new()
+    {
+        Item = new ItemDefinition("zeny", "Zeny", ItemType.Etc, "", ZenyIcon, int.MaxValue, new ItemEffect()),
+        Count = amount,
+        IsZeny = true,
+        Name = "Drop_zeny",
+    };
+
+    private string LabelText => IsZeny ? $"{Count:N0} Zeny" : Count > 1 ? $"{Item.Name} ×{Count}" : Item.Name;
 
     public override void _Ready()
     {
@@ -59,7 +74,7 @@ public partial class GroundItem : Area3D, IHoverable
 
         _label = new Label3D
         {
-            Text = Count > 1 ? $"{Item.Name} ×{Count}" : Item.Name,
+            Text = LabelText,
             FontSize = 40,
             PixelSize = 0.006f,
             OutlineSize = 10,
@@ -91,7 +106,7 @@ public partial class GroundItem : Area3D, IHoverable
     public void SetRemaining(int count)
     {
         Count = count;
-        _label.Text = Count > 1 ? $"{Item.Name} ×{Count}" : Item.Name;
+        _label.Text = LabelText;
     }
 
     public override void _Process(double delta)

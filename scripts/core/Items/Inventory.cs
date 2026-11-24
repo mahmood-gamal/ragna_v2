@@ -30,6 +30,25 @@ public sealed class Inventory
 
     public int CountOf(string itemId) => _slots.Where(s => s?.ItemId == itemId).Sum(s => s!.Value.Count);
 
+    /// <summary>How many of <paramref name="itemId"/> could still be added.</summary>
+    public int SpaceFor(string itemId)
+    {
+        int max = _catalog[itemId].MaxStack;
+        return _slots.Sum(s => s is null ? max : s.Value.ItemId == itemId ? max - s.Value.Count : 0);
+    }
+
+    public bool IsFull => _slots.All(s => s is not null);
+
+    /// <summary>Puts a stack into a specific empty slot. Returns false if the slot is taken.</summary>
+    public bool TryPlaceAt(int slot, string itemId, int count = 1)
+    {
+        if (_slots[slot] is not null || count <= 0)
+            return false;
+        _slots[slot] = new ItemStack(itemId, Math.Min(count, _catalog[itemId].MaxStack));
+        Changed?.Invoke();
+        return true;
+    }
+
     /// <summary>Adds as many as fit. Returns how many did NOT fit (0 = all added).</summary>
     public int Add(string itemId, int count)
     {

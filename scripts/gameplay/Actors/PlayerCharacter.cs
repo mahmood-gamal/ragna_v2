@@ -9,7 +9,7 @@ using Godot;
 namespace Game.Gameplay.Actors;
 
 /// <summary>
-/// The player: stats, progression, inventory and RO-style orders. <see cref="Engage"/> a monster and the
+/// The player: stats, progression, inventory, equipment, zeny and RO-style orders. <see cref="Engage"/> a monster and the
 /// player walks into range and keeps attacking until it dies; <see cref="PickUp"/> walks to an item and takes it.
 /// Any new order replaces the previous one.
 /// </summary>
@@ -24,6 +24,9 @@ public partial class PlayerCharacter : Actor
     /// <summary>How close the player walks to an NPC before talking.</summary>
     private const float TalkRange = 1.6f;
 
+    /// <summary>Bonus source key for worn equipment on the stat sheet.</summary>
+    public const string EquipmentBonusKey = "equipment";
+
     /// <summary>Seconds before a dead player gets back up at the spawn point.</summary>
     [Export] public float ReviveDelay { get; set; } = 3f;
 
@@ -37,6 +40,8 @@ public partial class PlayerCharacter : Actor
     public PlayerDefinition Definition { get; private set; } = null!;
     public Progression Progression { get; private set; } = null!;
     public Inventory Inventory { get; private set; } = null!;
+    public Equipment Equipment { get; private set; } = null!;
+    public Wallet Wallet { get; private set; } = null!;
     public ItemCatalog Items { get; private set; } = null!;
     public Vector3 RespawnPoint { get; set; }
     public Monster? Target => _target;
@@ -56,9 +61,12 @@ public partial class PlayerCharacter : Actor
         _rng = rng;
         AttackRange = definition.AttackRange;
         Inventory = new Inventory(items);
+        Wallet = new Wallet();
         Progression = new Progression(curve, definition.Level, 0, definition.StatPoints);
         Progression.LeveledUp += OnLeveledUp;
         InitCombat(new StatSheet(Progression.Level, definition.BaseStats, definition.BaseAttackDelay));
+        Equipment = new Equipment(items);
+        Equipment.Changed += () => Combatant.Stats.SetBonus(EquipmentBonusKey, Equipment.TotalBonus);
         Died += _ => OnDied();
         MeasureSprite();
     }
@@ -115,9 +123,15 @@ public partial class PlayerCharacter : Actor
         return true;
     }
 
+    /// <summary>Double-click / right-click on a bag slot: equipment is put on, consumables are used.</summary>
     public void UseItem(int slot)
     {
         var stack = Inventory[slot];
+        if (stack is { } s && Items[s.ItemId].IsEquipment)
+        {
+            EquipFromBag(slot);
+            return;
+        }
         switch (ItemUse.UseFromSlot(Inventory, slot, Items, Combatant))
         {
             case UseOutcome.Used:
@@ -127,6 +141,68 @@ public partial class PlayerCharacter : Actor
                 Message?.Invoke($"{Items[stack!.Value.ItemId].Name} can't be used.", MessageKind.System);
                 break;
         }
+    }
+
+    public bool EquipFromBag(int slot)
+    {
+        if (Inventory[slot] is not { } stack)
+            return false;
+        var item = Items[stack.ItemId];
+        switch (Equipment.Equip(Inventory, slot, Progression.Level))
+        {
+            case EquipOutcome.Equipped:
+                Message?.Invoke($"Equipped {item.Name}.", MessageKind.Loot);
+                return true;
+            case EquipOutcome.LevelTooLow:
+                Message?.Invoke($"{item.Name} needs base level {item.Equip!.RequiredLevel}.", MessageKind.System);
+                return false;
+            case EquipOutcome.NotEquipment:
+                Message?.Invoke($"{item.Name} can't be equipped.", MessageKind.System);
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Takes off a worn item, into <paramref name="bagSlot"/> if given and free.</summary>
+    public bool Unequip(EquipSlot slot, int? bagSlot = null)
+    {
+        if (Equipment[slot] is not { } item)
+            return false;
+        if (!Equipment.Unequip(slot, Inventory, bagSlot))
+        {
+            Message?.Invoke("Your inventory is full.", MessageKind.System);
+            return false;
+        }
+        Message?.Invoke($"Unequipped {item.Name}.", MessageKind.Loot);
+        return true;
+    }
+
+    public ShopResult Buy(ShopDefinition shop, string itemId, int quantity)
+    {
+        var result = ShopService.Buy(shop, itemId, quantity, Items, Wallet, Inventory);
+        var name = Items[itemId].Name;
+        Message?.Invoke(result.Outcome switch
+        {
+            ShopOutcome.Done => $"Bought {name}{(result.Quantity > 1 ? $" ×{result.Quantity}" : "")} for {result.Zeny:N0} z.",
+            ShopOutcome.NotEnoughZeny => $"You can't afford that ({result.Zeny:N0} z).",
+            ShopOutcome.BagFull => "Your inventory is full.",
+            _ => "You can't buy that.",
+        }, result.Ok ? MessageKind.Loot : MessageKind.System);
+        return result;
+    }
+
+    public ShopResult Sell(int slot, int quantity)
+    {
+        var name = Inventory[slot] is { } s ? Items[s.ItemId].Name : "";
+        var result = ShopService.Sell(slot, quantity, Items, Wallet, Inventory);
+        Message?.Invoke(result.Outcome switch
+        {
+            ShopOutcome.Done => $"Sold {name}{(result.Quantity > 1 ? $" ×{result.Quantity}" : "")} for {result.Zeny:N0} z.",
+            ShopOutcome.NotSellable => $"{name} can't be sold.",
+            _ => "Nothing to sell.",
+        }, result.Ok ? MessageKind.Loot : MessageKind.System);
+        return result;
     }
 
     // ---- Save -----------------------------------------------------------------------------------
@@ -139,8 +215,9 @@ public partial class PlayerCharacter : Actor
             new StatsSave(s.Str, s.Agi, s.Vit, s.Int, s.Dex, s.Luk), Combatant.Hp, Combatant.Sp, new PositionSave(p.X, p.Y, p.Z));
     }
 
-    /// <summary>Restores stats, vitals and position. Returns problems found (e.g. unknown items).</summary>
-    public IReadOnlyList<string> ApplySave(PlayerSave save, IEnumerable<InventorySlotSave> inventory)
+    /// <summary>Restores stats, gear, zeny, vitals and position. Returns problems found (e.g. unknown items).</summary>
+    public IReadOnlyList<string> ApplySave(PlayerSave save, IEnumerable<InventorySlotSave> inventory,
+        int zeny, IReadOnlyDictionary<string, string> equipment)
     {
         ClearOrders();
         Mover.Stop();
@@ -148,13 +225,16 @@ public partial class PlayerCharacter : Actor
         var b = save.BaseStats;
         Combatant.Stats.SetLevel(Progression.Level);
         Combatant.Stats.SetBase(new BaseStats(b.Str, b.Agi, b.Vit, b.Int, b.Dex, b.Luk));
+        var problems = new List<string>(Equipment.Restore(equipment)); // before vitals, so max HP includes gear
+        Wallet.Set(zeny);
         if (IsDead)
             Combatant.RestoreFull(); // loading revives
         Combatant.SetVitals(Math.Max(1, save.Hp), save.Sp);
         Sprite.Modulate = Colors.White;
         Velocity = Vector3.Zero;
         GlobalPosition = new Vector3(save.Position.X, save.Position.Y + 0.1f, save.Position.Z);
-        return Inventory.Restore(inventory.Select(i => (i.Slot, new ItemStack(i.Item, i.Count))));
+        problems.AddRange(Inventory.Restore(inventory.Select(i => (i.Slot, new ItemStack(i.Item, i.Count)))));
+        return problems;
     }
 
     // ---- Per-frame ------------------------------------------------------------------------------
@@ -240,6 +320,14 @@ public partial class PlayerCharacter : Actor
         }
 
         Mover.Stop();
+        if (_pickup.IsZeny)
+        {
+            int added = Wallet.Add(_pickup.Count);
+            Message?.Invoke(added > 0 ? $"Picked up {added:N0} zeny." : "You can't carry any more zeny.", added > 0 ? MessageKind.Loot : MessageKind.System);
+            if (added > 0) _pickup.QueueFree();
+            _pickup = null;
+            return;
+        }
         var item = _pickup.Item;
         int leftover = Inventory.Add(item.Id, _pickup.Count);
         int taken = _pickup.Count - leftover;

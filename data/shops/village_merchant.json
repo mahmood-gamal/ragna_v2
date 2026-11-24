@@ -1,0 +1,6 @@
+{
+  // Merchant Oda's stock. Prices come from data/items/items.json; the shop buys anything with a price at half.
+  "id": "village_merchant",
+  "name": "Oda's Wares",
+  "stock": ["red_potion", "knife", "club", "wooden_buckler", "cotton_shirt", "clover_charm"]
+}

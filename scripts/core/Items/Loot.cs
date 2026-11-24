@@ -5,6 +5,14 @@ namespace Game.Core.Items;
 
 public static class Loot
 {
+    /// <summary>Rolls a zeny drop. Returns 0 when nothing drops.</summary>
+    public static int RollZeny(ZenyDrop? drop, IRandomSource rng)
+    {
+        if (drop is null || drop.Max <= 0 || drop.Chance <= 0f || rng.NextFloat() >= drop.Chance)
+            return 0;
+        return rng.Range(Math.Max(0, drop.Min), drop.Max);
+    }
+
     /// <summary>Rolls each drop entry independently.</summary>
     public static IReadOnlyList<ItemStack> Roll(IEnumerable<DropEntry> drops, IRandomSource rng)
     {

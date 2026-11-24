@@ -30,6 +30,8 @@ public partial class DialogueScene : CanvasLayer
 
     [Signal] public delegate void StartedEventHandler();
     [Signal] public delegate void FinishedEventHandler();
+    /// <summary>Raised right after <see cref="SignalName.Finished"/> when the scene ended with a <c>shop</c> command.</summary>
+    [Signal] public delegate void ShopRequestedEventHandler(string shopId);
 
     private readonly Dictionary<PortraitSlot, PortraitView> _portraits = new();
     private CharacterCatalog _cast = null!;
@@ -40,6 +42,7 @@ public partial class DialogueScene : CanvasLayer
     private Phase _phase = Phase.Closed;
     private float _timer;
     private bool _pausedBefore;
+    private string? _pendingShop;
 
     private Control _root = null!;
     private ColorRect _worldBackdrop = null!;
@@ -156,6 +159,10 @@ public partial class DialogueScene : CanvasLayer
                 case EndEvent:
                     Close();
                     return;
+                case ShopEvent shop:
+                    _pendingShop = shop.Shop;
+                    Close();
+                    return;
             }
         }
     }
@@ -231,6 +238,11 @@ public partial class DialogueScene : CanvasLayer
             _runner = null;
             GetTree().Paused = _pausedBefore;
             EmitSignal(SignalName.Finished);
+            if (_pendingShop is { } shopId)
+            {
+                _pendingShop = null;
+                EmitSignal(SignalName.ShopRequested, shopId);
+            }
         }));
     }
 

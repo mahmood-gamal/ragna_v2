@@ -5,7 +5,7 @@ using Godot;
 namespace Game.Gameplay.Services;
 
 /// <summary>
-/// Quick save (F5) and quick load (F9) for the current scene: gathers player, inventory and flags into
+/// Quick save (F5) and quick load (F9) for the current scene: gathers player, inventory, equipment, zeny and flags into
 /// <see cref="SaveData"/> and hands it to <see cref="SaveService"/>. Monsters and ground items aren't saved.
 /// </summary>
 public partial class SaveController : Node
@@ -53,7 +53,9 @@ public partial class SaveController : Node
             _mapId,
             _player.ToSave(),
             _player.Inventory.Contents().Select(c => new InventorySlotSave(c.Slot, c.Stack.ItemId, c.Stack.Count)).ToList(),
-            new Dictionary<string, bool>(GameState.Of(this).Flags.All));
+            new Dictionary<string, bool>(GameState.Of(this).Flags.All),
+            _player.Wallet.Zeny,
+            _player.Equipment.ToSave());
 
         string? error = SaveService.Of(this).Write(data);
         _log?.Add(error ?? "Game saved.", MessageKind.System);
@@ -73,7 +75,7 @@ public partial class SaveController : Node
         if (!string.IsNullOrEmpty(data.Map) && data.Map != _mapId)
             _log?.Add($"Save is from map '{data.Map}'; loading it here anyway.", MessageKind.System);
 
-        var problems = _player.ApplySave(data.Player, data.Inventory);
+        var problems = _player.ApplySave(data.Player, data.Inventory, data.Zeny, data.Equipment ?? new Dictionary<string, string>());
         GameState.Of(this).Flags.Restore(data.Flags);
         foreach (var p in problems)
             _log?.Add($"Save: skipped {p}.", MessageKind.System);

@@ -1,5 +1,9 @@
 {
   // Item catalog. "type": consumable | etc | equipment. Icons are 32x32 PNGs.
+  // "price" is what shops charge; they buy items back for half. No price = can't be sold.
+  // Equipment needs an "equip" block: slot (weapon | shield | armor | headgear | accessory), requiredLevel,
+  // and any of atk, def, maxHp, maxSp, hit, flee, crit (percent), aspd (percent faster attacks; negative = slower),
+  // str, agi, vit, int, dex, luk.
   "items": [
     {
       "id": "red_potion",
@@ -8,6 +12,7 @@
       "description": "A bitter red brew. Restores 40 HP.",
       "icon": "res://assets/items/red_potion.png",
       "maxStack": 99,
+      "price": 40,
       "effect": { "healHp": 40 }
     },
     {
@@ -15,14 +20,70 @@
       "name": "Jelly Goo",
       "type": "etc",
       "description": "Sticky green goo left behind by a jelly.",
-      "icon": "res://assets/items/jelly_goo.png"
+      "icon": "res://assets/items/jelly_goo.png",
+      "price": 6
     },
     {
       "id": "mushroom_cap",
       "name": "Mushroom Cap",
       "type": "etc",
       "description": "The spotted cap of a shroomling. Smells earthy.",
-      "icon": "res://assets/items/mushroom_cap.png"
+      "icon": "res://assets/items/mushroom_cap.png",
+      "price": 14
+    },
+    {
+      "id": "knife",
+      "name": "Knife",
+      "type": "equipment",
+      "description": "A short, light blade. Quick to swing.",
+      "icon": "res://assets/items/knife.png",
+      "price": 120,
+      "equip": { "slot": "weapon", "atk": 6, "aspd": 10 }
+    },
+    {
+      "id": "club",
+      "name": "Club",
+      "type": "equipment",
+      "description": "A heavy knotted branch. Slow, but it hits hard.",
+      "icon": "res://assets/items/club.png",
+      "price": 260,
+      "equip": { "slot": "weapon", "requiredLevel": 3, "atk": 14, "aspd": -15 }
+    },
+    {
+      "id": "wooden_buckler",
+      "name": "Wooden Buckler",
+      "type": "equipment",
+      "description": "A small round shield of banded wood.",
+      "icon": "res://assets/items/wooden_buckler.png",
+      "price": 150,
+      "equip": { "slot": "shield", "def": 2, "flee": 2 }
+    },
+    {
+      "id": "cotton_shirt",
+      "name": "Cotton Shirt",
+      "type": "equipment",
+      "description": "Plain but sturdy. Better than nothing.",
+      "icon": "res://assets/items/cotton_shirt.png",
+      "price": 90,
+      "equip": { "slot": "armor", "def": 2, "maxHp": 10 }
+    },
+    {
+      "id": "leather_cap",
+      "name": "Leather Cap",
+      "type": "equipment",
+      "description": "A snug cap of boiled leather. Shroomlings sometimes carry one.",
+      "icon": "res://assets/items/leather_cap.png",
+      "price": 180,
+      "equip": { "slot": "headgear", "requiredLevel": 2, "def": 2, "vit": 1 }
+    },
+    {
+      "id": "clover_charm",
+      "name": "Clover Charm",
+      "type": "equipment",
+      "description": "A four-leaf clover on a cord. Fortune favours the bearer.",
+      "icon": "res://assets/items/clover_charm.png",
+      "price": 400,
+      "equip": { "slot": "accessory", "requiredLevel": 4, "luk": 3, "crit": 3 }
     }
   ]
 }

@@ -100,6 +100,7 @@ public static class DialogueParser
             "label" => new LabelCommand(Required(e, "name")),
             "goto" => new GotoCommand(Required(e, "label")),
             "end" => new EndCommand(),
+            "shop" => new ShopCommand(Required(e, "shop")),
             _ => throw new FormatException($"Unknown command '{cmd}'."),
         };
     }

@@ -16,5 +16,6 @@
   "respawnSeconds": 8,
   "collisionRadius": 0.4,
   "collisionHeight": 0.8,
-  "drops": [ { "item": "jelly_goo", "chance": 0.7 }, { "item": "red_potion", "chance": 0.15 } ]
+  "drops": [ { "item": "jelly_goo", "chance": 0.7 }, { "item": "red_potion", "chance": 0.15 } ],
+  "zeny": { "min": 2, "max": 6, "chance": 0.8 }
 }

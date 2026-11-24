@@ -38,6 +38,7 @@ Typewriter speed, skip interval and optional auto-advance are under `dialogue` i
 | `wait` | `seconds` | |
 | `label` / `goto` | `name` / `label` | for branching |
 | `end` | | the scene also ends after the last command |
+| `shop` | `shop`: id of `data/shops/{id}.json` | ends the scene and opens that shop's Buy/Sell window |
 
 Scripts are checked on load: unknown commands, slots, expressions or characters, missing labels and bad
 choice counts all fail with the command's index. `ShippedDialogueTests` also checks every file in
