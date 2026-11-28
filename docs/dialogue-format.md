@@ -8,7 +8,8 @@ add a JSON file and point an NPC or trigger at it.
 ## Controls
 
 Click or Enter completes the line, then advances. Hold Ctrl to skip (lines fly by, waits shorten; it stops at
-choices). L opens the scene's log, and L or Esc closes it. Arrow keys plus Enter, or the mouse, pick a choice.
+choices). L opens the scene's log, and L or Esc closes it. Pick a choice with its number key (1–9, top row or keypad),
+the arrow keys plus Enter, or the mouse.
 
 Typewriter speed, skip interval and optional auto-advance are under `dialogue` in
 `data/config/game_settings.json`.

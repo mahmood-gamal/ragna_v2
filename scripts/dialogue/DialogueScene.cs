@@ -43,6 +43,10 @@ public partial class DialogueScene : CanvasLayer
     private float _timer;
     private bool _pausedBefore;
     private string? _pendingShop;
+    private int _choiceCount;
+
+    /// <summary>Choices 1–9 can be picked with the number keys (top row or keypad).</summary>
+    private const int MaxChoiceKeys = 9;
 
     private Control _root = null!;
     private ColorRect _worldBackdrop = null!;
@@ -198,12 +202,13 @@ public partial class DialogueScene : CanvasLayer
     {
         _phase = Phase.Choosing;
         foreach (var child in _choices.GetChildren()) child.QueueFree();
+        _choiceCount = choice.Options.Count;
         for (int i = 0; i < choice.Options.Count; i++)
         {
             int index = i;
             var button = new Button
             {
-                Text = choice.Options[i],
+                Text = (i < MaxChoiceKeys ? $"{i + 1}. " : "") + choice.Options[i],
                 CustomMinimumSize = new Vector2(440, 46),
                 FocusMode = Control.FocusModeEnum.All,
             };
@@ -290,6 +295,12 @@ public partial class DialogueScene : CanvasLayer
         if (_logPanel.Visible)
             return;
 
+        if (_phase == Phase.Choosing && ChoiceKey(@event) is { } picked)
+        {
+            OnChoice(picked);
+            return;
+        }
+
         bool confirm = @event.IsActionPressed("ui_accept")
             || @event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left };
         if (!confirm)
@@ -304,6 +315,20 @@ public partial class DialogueScene : CanvasLayer
         {
             Advance();
         }
+    }
+
+    /// <summary>The choice index for a pressed 1–9 key (top row or keypad), if it names a shown option.</summary>
+    private int? ChoiceKey(InputEvent @event)
+    {
+        if (@event is not InputEventKey { Pressed: true, Echo: false } key)
+            return null;
+        int index = key.Keycode switch
+        {
+            >= Key.Key1 and <= Key.Key9 => (int)(key.Keycode - Key.Key1),
+            >= Key.Kp1 and <= Key.Kp9 => (int)(key.Keycode - Key.Kp1),
+            _ => -1,
+        };
+        return index >= 0 && index < Math.Min(_choiceCount, MaxChoiceKeys) ? index : null;
     }
 
     // ---- Backdrop, log, layout ------------------------------------------------------------------

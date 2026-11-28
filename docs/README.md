@@ -19,7 +19,7 @@
 
 Left click: move, attack a monster, pick up an item or talk to an NPC (hold to keep walking toward the cursor) ·
 Q / E: rotate camera · Wheel: zoom · I: inventory · U: equipment · C: character / stat points · F5 / F9: save / load ·
-In dialogue: click or Enter, hold Ctrl to skip, L for the log. In a shop: Esc closes.
+In dialogue: click or Enter, hold Ctrl to skip, L for the log, 1–9 to pick a choice. In a shop: Esc closes.
 
 ## Checks
 
