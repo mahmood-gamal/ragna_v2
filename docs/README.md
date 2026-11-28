@@ -18,6 +18,7 @@
 ## Controls
 
 Left click: move, attack a monster, pick up an item or talk to an NPC (hold to keep walking toward the cursor) ·
+Space: pick up the closest item nearby (one per press) · hold Alt: show and highlight every item on the ground ·
 Q / E: rotate camera · Wheel: zoom · I: inventory · U: equipment · C: character / stat points · F5 / F9: save / load ·
 In dialogue: click or Enter, hold Ctrl to skip, L for the log, 1–9 to pick a choice. In a shop: Esc closes.
 

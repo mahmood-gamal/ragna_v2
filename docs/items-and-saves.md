@@ -37,6 +37,9 @@ Monsters list drops as `{ "item", "chance" (0–1), "min", "max" }`. Each entry 
 player kills the monster. Zeny is a separate block, `"zeny": { "min": 2, "max": 6, "chance": 0.8 }`, and drops as
 a coin pile you click to pick up. Drops pop out onto the navmesh and vanish after 60 s (blinking for the last 5).
 
+Hold **Alt** to show every drop's name and highlight it (brighter and larger). Press **Space** to walk to the
+closest drop within 3.5 units and pick it up: one item per press (`NearbyPickup.Closest` in core).
+
 ## Inventory and equipment windows
 
 A 6×4 grid (`Game.Core.Items.Inventory`). Pickups fill existing stacks first, then empty slots. If the

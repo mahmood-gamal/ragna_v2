@@ -97,6 +97,9 @@ public partial class PlayerCharacter : Actor
         _talkTo = npc;
     }
 
+    /// <summary>Posts a system line to the message log.</summary>
+    public void Say(string text) => Message?.Invoke(text, MessageKind.System);
+
     public void ClearOrders()
     {
         _target = null;

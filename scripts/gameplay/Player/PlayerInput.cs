@@ -1,3 +1,4 @@
+using Game.Core.Items;
 using Game.Core.Movement;
 using Game.Gameplay.Actors;
 using Game.Gameplay.Items;
@@ -18,6 +19,7 @@ namespace Game.Gameplay.Player;
 public partial class PlayerInput : Node
 {
     public const string MoveAction = "move_click";
+    public const string PickupNearbyAction = "pickup_nearby";
     private const float RayLength = 500f;
 
     [Signal] public delegate void DestinationIssuedEventHandler(Vector3 destination);
@@ -26,6 +28,7 @@ public partial class PlayerInput : Node
     private HoldToMoveTracker _tracker = new(new MovementSettings());
     private IHoverable? _hovered;
     private bool _pressPending;
+    private bool _pickupPending;
     private bool _held;
 
     /// <summary>Input is ignored until the world is ready.</summary>
@@ -40,6 +43,11 @@ public partial class PlayerInput : Node
         if (InputEnabled && @event.IsActionPressed(MoveAction))
         {
             _pressPending = true;
+            GetViewport().SetInputAsHandled();
+        }
+        else if (InputEnabled && @event.IsActionPressed(PickupNearbyAction, allowEcho: false))
+        {
+            _pickupPending = true;
             GetViewport().SetInputAsHandled();
         }
     }
@@ -59,6 +67,13 @@ public partial class PlayerInput : Node
             _pressPending = false;
             if (canAct)
                 ResolvePress(pick);
+        }
+
+        if (_pickupPending)
+        {
+            _pickupPending = false;
+            if (canAct)
+                PickUpNearby();
         }
 
         bool down = canAct && _held;
@@ -94,6 +109,26 @@ public partial class PlayerInput : Node
                 _held = true; // the hold tracker issues the first move this same frame
                 return;
         }
+    }
+
+    /// <summary>
+    /// One press = one item: walk to the closest drop within <see cref="NearbyPickup.DefaultRadius"/> and take it.
+    /// Pressing again while walking keeps the same target unless a closer one exists.
+    /// </summary>
+    private void PickUpNearby()
+    {
+        var items = GetTree().GetNodesInGroup(GroundItem.Group)
+            .OfType<GroundItem>()
+            .Where(i => IsInstanceValid(i) && !i.IsQueuedForDeletion())
+            .ToList();
+        var positions = items.Select(i => i.GlobalPosition.ToNumerics()).ToList();
+        if (NearbyPickup.Closest(_player.GlobalPosition.ToNumerics(), positions) is not { } index)
+        {
+            _player.Say("There's nothing nearby to pick up.");
+            return;
+        }
+        _held = false;
+        _player.PickUp(items[index]);
     }
 
     private void SetHovered(IHoverable? hoverable)

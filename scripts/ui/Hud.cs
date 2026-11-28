@@ -40,7 +40,7 @@ public partial class Hud : CanvasLayer
 
         var hint = new Label
         {
-            Text = "Click: move / attack / pick up    Q/E: rotate    Wheel: zoom    I: items    U: equip    C: stats    F5: save    F9: load",
+            Text = "Click: move / attack / pick up    Space: pick up nearby    Alt: item names    Q/E: rotate    Wheel: zoom    I: items    U: equip    C: stats    F5/F9: save/load",
             Modulate = new Color(1, 1, 1, 0.6f),
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
