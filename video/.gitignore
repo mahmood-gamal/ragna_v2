@@ -1,0 +1,4 @@
+node_modules/
+out/
+public/meadow-field.svg
+src/map-data.json
